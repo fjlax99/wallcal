@@ -57,8 +57,8 @@ Window {
         readonly property real lClockW: 540 * root.s
         readonly property real lWeatherW: 420 * root.s
         readonly property real lTodayW: 520 * root.s
-        readonly property real lMiddleW: 760 * root.s        // month over photos
-        readonly property real lMonthH: 480 * root.s
+        readonly property real lMiddleW: 760 * root.s        // month over shopping list
+        readonly property real lMonthH: 460 * root.s
         readonly property real lBodyY: root.m + lHeaderH + root.gap
         readonly property real lBodyH: height - lBodyY - root.m
 
@@ -150,20 +150,22 @@ Window {
             id: photos
             s: root.s
             pageColor: root.pageColor
-            x: root.landscape ? month.x : month.x + month.width + root.gap
-            y: root.landscape ? month.y + month.height + root.gap : month.y
-            width: root.landscape ? month.width : root.m + page.innerW - x
-            height: root.landscape ? page.lBodyY + page.lBodyH - y : month.height
+            // landscape: tall column on the right; portrait: beside the month
+            x: month.x + month.width + root.gap
+            y: month.y
+            width: root.m + page.innerW - x
+            height: root.landscape ? page.lBodyH : month.height
         }
 
         ShoppingCard {
             id: shopping
             s: root.s
             info: root.shop
-            x: root.landscape ? month.x + month.width + root.gap : today.x + today.width + root.gap
-            y: root.landscape ? page.lBodyY : today.y
-            width: root.m + page.innerW - x
-            height: root.landscape ? page.lBodyH : today.height
+            // landscape: under the month; portrait: beside Today
+            x: root.landscape ? month.x : today.x + today.width + root.gap
+            y: root.landscape ? month.y + month.height + root.gap : today.y
+            width: root.landscape ? month.width : root.m + page.innerW - x
+            height: root.landscape ? page.lBodyY + page.lBodyH - y : today.height
         }
     }
 

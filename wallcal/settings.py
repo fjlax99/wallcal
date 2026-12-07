@@ -15,7 +15,7 @@ DEFAULTS = {
     "calendars": [],
     "todoist_token": "",
     "todoist_project": "Shopping List",
-    "rotation": "clockwise",          # clockwise | counterclockwise | none
+    "rotation": "none",               # none (landscape) | clockwise | counterclockwise
     "location": "",                   # ZIP code or "City, ST"
     "photo_seconds": 30,
     "night_enabled": True,

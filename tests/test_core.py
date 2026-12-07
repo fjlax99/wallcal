@@ -187,4 +187,4 @@ def test_settings_normalize():
                             "photo_seconds": "2", "night_start": "7:5", "rotation": "sideways"})
     assert s["calendars"][0]["url"] == "https://x/y.ics" and len(s["calendars"]) == 1
     assert s["calendars"][0]["color"].startswith("#")
-    assert s["photo_seconds"] == 5 and s["night_start"] == "00:00" and s["rotation"] == "clockwise"
+    assert s["photo_seconds"] == 5 and s["night_start"] == "00:00" and s["rotation"] == "none"
