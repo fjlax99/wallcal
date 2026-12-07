@@ -6,7 +6,8 @@ import signal
 import sys
 from pathlib import Path
 
-os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
+if sys.platform.startswith("linux"):
+    os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
 # Skip client-side window decorations on Wayland (we're fullscreen anyway)
 os.environ.setdefault("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 

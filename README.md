@@ -1,0 +1,373 @@
+# WallCal: a family wall calendar for Raspberry Pi
+
+A Skylight-style calendar display for a Raspberry Pi and a regular monitor. It runs as a
+full-screen app (not a web page) and starts by itself when the Pi powers on. It shows:
+
+- **Today**: today's events with times, all-day events first
+- **Coming up**: the next week, day by day
+- **Month calendar**: colored dots on days with events, today highlighted
+- **Shopping list**: from Todoist (add items by voice with Alexa)
+- **Family photos**: a slideshow of photos you upload from your phone
+- **Weather**: temperature, conditions, high/low and chance of rain
+- **Countdowns**: "5 days until Mom's birthday"
+
+You set it up and add photos from your phone. There's no keyboard or mouse on the wall.
+
+![Landscape layout](docs/screen-landscape.png)
+
+---
+
+## Contents
+
+1. [Parts list](#1-parts-list)
+2. [Prepare the memory card](#2-prepare-the-memory-card)
+3. [Connect the hardware](#3-connect-the-hardware)
+4. [Install the calendar](#4-install-the-calendar)
+5. [Set it up from your phone](#5-set-it-up-from-your-phone)
+6. [Adding photos](#6-adding-photos)
+7. [Countdowns](#7-countdowns)
+8. [Adding shopping items with Alexa](#8-adding-shopping-items-with-alexa)
+9. [Night mode](#9-night-mode)
+10. [Updating later](#10-updating-later)
+11. [Troubleshooting](#11-troubleshooting)
+12. [Good to know](#12-good-to-know)
+13. [For tinkerers](#13-for-tinkerers)
+
+---
+
+## 1. Parts list
+
+Rough US prices, late 2026.
+
+| Part | What to buy | Approx. |
+|---|---|---|
+| Computer | **Raspberry Pi 4 Model B**, any memory size (2 GB or more; 3 GB is plenty) | $45–60 |
+| Power supply | **Official Raspberry Pi 15 W USB-C power supply** (5.1 V / 3 A). Off-brand phone chargers often cause problems. | $8–12 |
+| Memory card | **SanDisk Extreme 64 GB microSD (A2)**, or Samsung EVO Plus 64 GB | $10–13 |
+| Case | Official Raspberry Pi 4 case, or the Flirc Pi 4 case (silent, no fan) | $6–16 |
+| Video cable | **Micro-HDMI (male) to full-size HDMI (male)**, 3–6 ft (e.g. UGREEN, Amazon Basics) | $8–10 |
+| Monitor | **Acer SA243Y** (23.8", 1920×1080), using its own power adapter | (have it) |
+| For setup only | A computer on the same Wi-Fi, or a USB keyboard for one-time use | — |
+
+The Acer stands **wide (landscape)** on its own stand, which is the layout shown above. If
+you'd rather hang it tall (portrait), the app has a portrait layout too (see
+[Screen](#screen-and-night-mode)). You'd then need a wall mount or stand that holds the
+monitor in portrait.
+
+---
+
+## 2. Prepare the memory card
+
+You'll do this on a regular computer (Windows or Mac) with a microSD card reader.
+
+1. Download and install **Raspberry Pi Imager** from <https://www.raspberrypi.com/software/>.
+2. Put the microSD card in your computer and open Raspberry Pi Imager.
+3. **Device:** choose **Raspberry Pi 4**.
+4. **Operating system:** choose **Raspberry Pi OS (64-bit)**. This is the normal desktop
+   version, usually the first in the list. Don't pick "Lite".
+5. **Storage:** choose your microSD card. Double-check it's the card and not another drive.
+6. When Imager offers **customisation** (it may say *Edit settings* or show customisation
+   steps), fill in the following:
+   - **Hostname:** `wallcal`
+   - **Username and password:** pick a username (for example `family`) and a password.
+     **Write them down**; you'll need them once in step 4.
+   - **Wi-Fi:** your home Wi-Fi name (SSID) and password, and **Wi-Fi country: US**.
+   - **Locale / time zone:** `America/New_York`, keyboard layout `us`.
+   - **Remote access / Services:** turn on **Enable SSH** and choose **Use password authentication**.
+7. Save, confirm, and let it write. This takes 5–15 minutes. When it says it's finished,
+   take the card out.
+
+---
+
+## 3. Connect the hardware
+
+1. Put the Pi in its case and slide the microSD card into the slot on the underside of the Pi.
+2. Plug the **small end** of the video cable into the Pi's micro-HDMI port marked **HDMI0**.
+   It's the one **next to the USB-C power port**.
+3. Plug the **big end** into the **HDMI** port on the back of the Acer monitor.
+4. Plug in the monitor's power adapter and turn the monitor on.
+5. Plug the Pi's power supply into the Pi's USB-C port. The Pi turns on by itself; it has no power button.
+
+The first start takes a couple of minutes, and the Pi may restart once on its own. You'll see
+the Raspberry Pi desktop (a picture with a taskbar). That's expected until step 4.
+
+---
+
+## 4. Install the calendar
+
+You need to type **one command** on the Pi. Pick **A** (from your computer, no keyboard on the Pi)
+or **B** (plug a keyboard into the Pi once).
+
+The command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/fjlax99/wallcal/main/install.sh | bash
+```
+
+### A. From your computer, over Wi-Fi (SSH)
+
+1. Open a terminal:
+   - **Mac:** open **Terminal** (press ⌘+Space, type `Terminal`, press Return).
+   - **Windows 10/11:** open **PowerShell** (Start menu, type `PowerShell`).
+2. Connect to the Pi. Replace `family` with the username you chose in step 2:
+
+   ```bash
+   ssh family@wallcal.local
+   ```
+
+   - If it asks *"Are you sure you want to continue connecting?"*, type `yes` and press Enter.
+   - Type your Pi password. Nothing shows while you type; that's normal. Press Enter.
+   - If it says the host can't be found, wait a minute and try again. If that still fails,
+     find the Pi's address in your Wi-Fi router's app (it'll be listed as `wallcal`) and use
+     `ssh family@192.168.x.x` instead.
+3. Copy and paste the install command above and press Enter. Type your password if asked.
+
+### B. With a keyboard plugged into the Pi (one time)
+
+1. Plug a USB keyboard into the Pi. A mouse is handy but optional.
+2. Press **Ctrl + Alt + T** to open a Terminal window. With a mouse, you can instead click
+   the black terminal icon at the top of the screen.
+3. Type the install command above **exactly**, then press Enter. Type your password if asked.
+
+### What happens next
+
+The installer downloads everything (**10–20 minutes** the first time), then sets up:
+
+- the time zone (Eastern)
+- no screen blanking
+- automatic start at power-on, and automatic restart if the app ever crashes
+- night mode
+
+Then it **reboots by itself**. After the reboot, the calendar fills the screen with a QR code.
+You can unplug the keyboard.
+
+---
+
+## 5. Set it up from your phone
+
+1. Make sure your phone is on the **same Wi-Fi** as the Pi.
+2. Point your phone's camera at the QR code on the screen and tap the link. Or type the
+   address shown under the QR code into your phone's browser (something like
+   `http://192.168.1.42:8080`).
+3. **Tip:** add the page to your home screen (Share › *Add to Home Screen* on iPhone,
+   ⋮ › *Add to Home screen* on Android) so you can find it later to add photos.
+
+Fill in each section, then tap **Save settings** at the bottom. After saving, the page checks
+each connection and shows a ✓ or a ⚠️ message under it. The screen updates within a few seconds.
+
+### Google Calendars
+
+Each calendar needs its **secret iCal address**. You can only get this from Google Calendar
+on a computer; the phone app doesn't show it.
+
+1. On a computer, go to **calendar.google.com**.
+2. Click the ⚙️ gear (top right), then **Settings**.
+3. On the left, under **Settings for my calendars**, click the calendar you want (e.g. "Family").
+4. Click **Integrate calendar** and scroll to **Secret address in iCal format**.
+   Copy it. It's a long address ending in `.ics`.
+5. Get it to your phone (email it to yourself), then on the phone page tap
+   **＋ Add a calendar**, give it a name, pick a color, and paste the address.
+
+Repeat for each calendar you want on the wall. Each one gets its own color.
+
+> Keep these addresses private: anyone with one can see that calendar. If one ever leaks,
+> click **Reset** next to it in Google Calendar and paste the new one on the phone page.
+
+The screen checks for changes about **every 2 minutes**. Google itself can take a few minutes
+(occasionally longer) to update the secret address after you add or change an event.
+
+### Shopping list (Todoist)
+
+1. In Todoist, create a project named **Shopping List** if you don't already have one.
+2. Get your API token: in Todoist (web or desktop), go to **Settings › Integrations ›
+   Developer**, then copy the **API token**.
+3. Paste it into **Todoist API token** on the phone page. If your list has a different
+   name, change **List (project) name**.
+
+The screen shows the list's open (unchecked) items and checks for changes about every 2 minutes.
+Check items off in the Todoist app as usual; they disappear from the wall.
+
+### Weather
+
+Type your **ZIP code** (like `11215`) or **city, state** (like `Brooklyn, NY`). After you
+save, the page shows which place it found. Weather comes from Open-Meteo (free, no account)
+and refreshes every 30 minutes, in °F.
+
+### Screen and night mode
+
+- **How is the monitor standing?** **Wide (landscape)** is right for the Acer on its stand.
+  If you ever hang it tall, choose one of the **Tall (portrait)** options; the layout switches
+  to match. If a tall picture comes out upside down, choose the other Tall option.
+- **Night mode:** the screen turns off from **12:00 AM to 6:00 AM** by default. Change the
+  times or turn it off here.
+
+---
+
+## 6. Adding photos
+
+On the phone page, tap **＋ Add photos from your phone**. You can pick many at once from your
+camera roll. Each photo is:
+
+- turned upright (using the phone's rotation info),
+- shrunk to about 1080 pixels on the long side,
+- saved on the Pi. Nothing goes to the cloud.
+
+The new photos join the slideshow right away. To remove one, tap ✕ on its thumbnail.
+**Seconds per photo** sets how long each stays on screen (30 seconds by default). Photos
+crossfade smoothly and are cropped to fill the frame.
+
+iPhone photos are usually converted to JPEG automatically when you upload them. If one says
+it couldn't be read, choose **Most Compatible** under *Settings › Camera › Formats* on the iPhone.
+
+---
+
+## 7. Countdowns
+
+The pink strip at the top shows the next 3 countdowns, up to a year ahead, like
+**"5 days until Mom's birthday"**, and **"Today!"** on the day.
+
+There are two ways to mark an event as a countdown:
+
+1. **Add `#countdown`** anywhere in the event's **title or description** in Google Calendar.
+   For example, title it `Mom's birthday #countdown`. The tag is hidden on the wall.
+2. **Use a whole calendar:** create a Google calendar called, say, "Countdowns". Add it on the
+   phone page like any other calendar and tick **"Every event here is a countdown"**.
+
+For a yearly event like a birthday, make it repeat every year. The countdown always shows the next one.
+
+---
+
+## 8. Adding shopping items with Alexa
+
+The **"Your Mom"** Alexa skill can add items to your Todoist list.
+
+1. In the **Alexa app**, go to **More › Skills & Games**, search for **Your Mom**, and tap
+   **Enable**.
+2. When asked, **link your Todoist account** and sign in.
+3. If the skill lets you pick a list or project, choose **Shopping List**.
+4. Say: **"Alexa, ask Your Mom to add bananas."**
+
+The item appears in Todoist, and on the wall within about 2 minutes.
+
+If items show up in a different Todoist project (such as Inbox), either move the skill's
+setting to Shopping List, or type that project's name into **List (project) name** on the
+phone page.
+
+---
+
+## 9. Night mode
+
+At the night-mode start time (12:00 AM by default) the calendar **switches the HDMI signal off**,
+so the Acer shows "No signal" briefly and then goes into its own standby, just like when a
+computer sleeps. Refreshes pause overnight. At the end time (6:00 AM by default) the signal
+comes back, the monitor wakes, and the calendar refreshes right away and shows the new day.
+
+**How it's done, and how to check:** the app tries these, in order:
+
+1. **HDMI signal off (standby)**, using the `wlopm` tool (the normal case)
+2. **HDMI output disabled**, using `wlr-randr`
+3. **Black screen**, only if neither of the above works (the monitor stays on, showing black)
+
+The **Status** box at the bottom of the phone page shows **Night mode method** after the first
+night, so you can see which one your setup used.
+
+Outside night mode the screen never blanks or sleeps. To prevent burn-in, the whole layout
+also shifts by a few pixels every few minutes.
+
+---
+
+## 10. Updating later
+
+Connect like in [step 4A](#a-from-your-computer-over-wi-fi-ssh) (or open a Terminal with a
+keyboard), then run:
+
+```bash
+~/wallcal/update.sh
+```
+
+It downloads the latest version and restarts the calendar. Your settings and photos are kept.
+Running the install command again also works, but it reboots at the end.
+
+---
+
+## 11. Troubleshooting
+
+**The screen shows the desktop, not the calendar.** Give it a minute after power-on. If it
+never appears, restart the app over SSH with:
+
+```bash
+systemctl --user restart wallcal
+```
+
+To see what went wrong, watch the app's log:
+
+```bash
+journalctl --user -u wallcal -n 50 --no-pager
+```
+
+**I lost the phone page address.** It's the Pi's address followed by `:8080`. Find the Pi
+(`wallcal`) in your router's app, or try `http://wallcal.local:8080`. The QR code also shows
+in the photo window whenever there are no photos.
+
+**A card says "Offline · updated 9:41 AM".** The Pi couldn't reach that service, so the screen
+is showing the last good data. It retries every 2 minutes (weather: every 30). Check the
+**Status** box on the phone page for the exact problem.
+
+**"Can't reach your calendar" / 404.** The secret address was copied incompletely, or it was
+reset in Google. Copy it again (see [Google Calendars](#google-calendars)).
+
+**"Todoist rejected the API token."** Copy the token again from Todoist Settings › Integrations
+› Developer and paste it on the phone page.
+
+**"No Todoist project named …"** The message lists your projects. Type the exact name into
+**List (project) name**.
+
+**The picture is sideways or upside down.** Change **How is the monitor standing?** on the phone page.
+
+**No picture at all.** Check that the cable is in **HDMI0** (next to the power port) and that the
+monitor's input is set to **HDMI** (use the buttons on the monitor).
+
+**Restart everything:** unplug the Pi's power, wait 5 seconds, plug it back in.
+
+---
+
+## 12. Good to know
+
+- **Privacy:** the phone page has **no password**. Anyone on your home Wi-Fi can open it, so
+  don't open port 8080 on your router to the internet. Your settings, including the Todoist
+  token, are stored on the Pi in `~/.config/wallcal/settings.json`.
+- **Where things are stored:** photos in `~/.local/share/wallcal/photos`; the last good data
+  (used offline and after a reboot) in `~/.local/share/wallcal/cache`.
+- **Time zone:** Eastern time (America/New_York).
+
+---
+
+## 13. For tinkerers
+
+| Path | What it is |
+|---|---|
+| `wallcal/app.py` | Screen app entry point (PySide6 / Qt Quick) |
+| `wallcal/backend.py` | Refresh timers, offline cache, night mode, burn-in shift, photo order |
+| `wallcal/qml/` | Screen layout. `Main.qml` holds every window's size and position (landscape and portrait). |
+| `wallcal/calendar_source.py` | iCal download, recurring-event expansion, view model |
+| `wallcal/todoist_source.py` | Todoist API v1 (paginated) |
+| `wallcal/weather_source.py` | Open-Meteo geocoding and forecast |
+| `wallcal/display_control.py` | Rotation and HDMI power (Wayland `wlr-randr`/`wlopm`, X11 `xrandr`/`xset`) |
+| `wallcal/web/` | Phone setup page (Flask, port 8080) |
+| `systemd/` | User services: `wallcal` (screen) and `wallcal-web` (phone page), both auto-restart |
+
+Try the layout on any Linux/Mac computer with sample data:
+
+```bash
+python -m wallcal.app --demo --windowed 1920x1080
+```
+
+Run the tests:
+
+```bash
+python -m pytest tests
+```
+
+**Changing window sizes:** in `wallcal/qml/Main.qml`, the `l…` values (`lTodayW`, `lTodayH`,
+`lMiddleW`, `lMonthH`, `lHeaderH`, …) control the landscape layout and the `p…` values control
+portrait. They are in pixels for a 1920×1080 (or 1080×1920) screen.
