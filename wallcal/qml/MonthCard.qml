@@ -38,12 +38,15 @@ Card {
                 Repeater {
                     model: week
                     Item {
+                        id: cell
                         width: grid.width / 7
                         height: parent.height
+                        // Circle shrinks on short rows so dots never touch the next week
+                        property real circle: Math.min(58 * card.s, height - 22 * card.s)
                         opacity: modelData.in_month ? (modelData.past ? 0.55 : 1) : 0.28
                         Rectangle {
                             id: todayDot
-                            width: 58 * card.s
+                            width: cell.circle
                             height: width
                             radius: width / 2
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -53,19 +56,19 @@ Card {
                         Text {
                             anchors.centerIn: todayDot
                             text: modelData.day
-                            font.pixelSize: 30 * card.s
+                            font.pixelSize: Math.min(30 * card.s, cell.circle * 0.68)
                             font.weight: modelData.today ? Font.Bold : Font.Medium
                             color: modelData.today ? "white" : "#2E2A36"
                         }
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: todayDot.bottom
-                            anchors.topMargin: 4 * card.s
+                            anchors.topMargin: 3 * card.s
                             spacing: 5 * card.s
                             Repeater {
                                 model: modelData.dots
                                 Rectangle {
-                                    width: 11 * card.s
+                                    width: Math.min(11 * card.s, cell.height * 0.14)
                                     height: width
                                     radius: width / 2
                                     color: modelData

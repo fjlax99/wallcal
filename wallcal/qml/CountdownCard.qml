@@ -5,6 +5,7 @@ Rectangle {
     id: card
     property real s: 1
     property var items: []
+    readonly property bool roomy: height > 130 * s   // taller strip: names may wrap to 2 lines
     radius: 30 * s
     color: "#FBE1EA"
 
@@ -71,10 +72,11 @@ Rectangle {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        maximumLineCount: modelData.days === 0 ? 2 : 1
+                        maximumLineCount: (modelData.days === 0 || card.roomy) ? 2 : 1
                         wrapMode: Text.WordWrap
                         text: modelData.title
-                        font.pixelSize: 25 * card.s
+                        font.pixelSize: (card.roomy ? 23 : 25) * card.s
+                        lineHeight: 0.95
                         font.weight: Font.DemiBold
                         color: "#2E2A36"
                     }

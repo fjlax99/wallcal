@@ -12,8 +12,11 @@ Window {
 
     readonly property color pageColor: "#FBF7F2"
     readonly property color ink: "#2E2A36"
-    // Designed for 1080x1920 portrait; scales to other sizes.
-    property real s: Math.min(width / 1080, height / 1920)
+    // Two layouts: portrait (designed at 1080x1920) and landscape (1920x1080).
+    // Which one is used follows the screen shape, i.e. the rotation setting.
+    property bool landscape: width > height
+    property real s: landscape ? Math.min(width / 1920, height / 1080)
+                               : Math.min(width / 1080, height / 1920)
     property real m: 28 * s
     property real gap: 20 * s
 
@@ -41,19 +44,33 @@ Window {
         Behavior on y { NumberAnimation { duration: 3000; easing.type: Easing.InOutSine } }
 
         readonly property real innerW: width - 2 * root.m
-        readonly property real leftW: (innerW - root.gap) * 0.56
-        readonly property real rightW: innerW - root.gap - leftW
+        readonly property real innerH: height - 2 * root.m
 
-        // ---- clock, date, weather ----
+        // ---------------- portrait sizes (1080x1920) ----------------
+        readonly property real pHeaderH: 160 * root.s
+        readonly property real pCountH: 100 * root.s
+        readonly property real pRow1H: 590 * root.s          // month + photos
+        readonly property real pLeftW: (innerW - root.gap) * 0.56
+
+        // ---------------- landscape sizes (1920x1080) ----------------
+        readonly property real lHeaderH: 150 * root.s
+        readonly property real lClockW: 540 * root.s
+        readonly property real lWeatherW: 420 * root.s
+        readonly property real lTodayW: 520 * root.s
+        readonly property real lMiddleW: 760 * root.s        // month over photos
+        readonly property real lMonthH: 480 * root.s
+        readonly property real lBodyY: root.m + lHeaderH + root.gap
+        readonly property real lBodyH: height - lBodyY - root.m
+
+        // ---- clock & date ----
         Item {
-            id: header
+            id: clockArea
             x: root.m
             y: root.m
-            width: page.innerW
-            height: 160 * root.s
+            width: root.landscape ? page.lClockW : page.innerW - page.lWeatherW - root.gap
+            height: root.landscape ? page.lHeaderH : page.pHeaderH
 
             Row {
-                id: clockRow
                 y: -10 * root.s
                 spacing: 10 * root.s
                 Text {
@@ -74,55 +91,35 @@ Window {
             Text {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 2 * root.s
-                anchors.right: weather.left
-                anchors.rightMargin: root.gap
-                anchors.left: parent.left
+                width: parent.width
                 elide: Text.ElideRight
                 text: backend.dateText
                 font.pixelSize: 40 * root.s
                 font.weight: Font.Medium
                 color: "#5C566B"
             }
-            WeatherCard {
-                id: weather
-                s: root.s
-                w: root.wx
-                anchors.right: parent.right
-                width: 420 * root.s
-                height: parent.height
-            }
+        }
+
+        WeatherCard {
+            id: weather
+            s: root.s
+            w: root.wx
+            x: root.m + page.innerW - width
+            y: root.m
+            width: page.lWeatherW
+            height: root.landscape ? page.lHeaderH : page.pHeaderH
         }
 
         CountdownCard {
             id: countdowns
             s: root.s
             items: root.cal.countdowns || []
-            x: root.m
-            y: header.y + header.height + root.gap
-            width: page.innerW
-            height: 100 * root.s
+            x: root.landscape ? clockArea.x + clockArea.width + root.gap : root.m
+            y: root.landscape ? root.m : clockArea.y + clockArea.height + root.gap
+            width: root.landscape ? weather.x - root.gap - x : page.innerW
+            height: root.landscape ? page.lHeaderH : page.pCountH
         }
 
-        MonthCard {
-            id: month
-            s: root.s
-            month: root.cal.month || ({})
-            note: root.cal.updated || ""
-            noteWarn: !!root.cal.stale
-            x: root.m
-            y: countdowns.y + countdowns.height + root.gap
-            width: page.leftW
-            height: 590 * root.s
-        }
-        PhotoCard {
-            id: photos
-            s: root.s
-            pageColor: root.pageColor
-            x: month.x + month.width + root.gap
-            y: month.y
-            width: page.rightW
-            height: month.height
-        }
         TodayCard {
             id: today
             s: root.s
@@ -132,18 +129,41 @@ Window {
             loaded: !!root.cal.loaded
             errorText: root.cal.error || ""
             x: root.m
-            y: month.y + month.height + root.gap
-            width: page.leftW
-            height: root.height - y - root.m
+            y: root.landscape ? page.lBodyY : month.y + month.height + root.gap
+            width: root.landscape ? page.lTodayW : page.pLeftW
+            height: root.landscape ? page.lBodyH : root.height - y - root.m
         }
+
+        MonthCard {
+            id: month
+            s: root.s
+            month: root.cal.month || ({})
+            note: root.cal.updated || ""
+            noteWarn: !!root.cal.stale
+            x: root.landscape ? today.x + today.width + root.gap : root.m
+            y: root.landscape ? page.lBodyY : countdowns.y + countdowns.height + root.gap
+            width: root.landscape ? page.lMiddleW : page.pLeftW
+            height: root.landscape ? page.lMonthH : page.pRow1H
+        }
+
+        PhotoCard {
+            id: photos
+            s: root.s
+            pageColor: root.pageColor
+            x: root.landscape ? month.x : month.x + month.width + root.gap
+            y: root.landscape ? month.y + month.height + root.gap : month.y
+            width: root.landscape ? month.width : root.m + page.innerW - x
+            height: root.landscape ? page.lBodyY + page.lBodyH - y : month.height
+        }
+
         ShoppingCard {
             id: shopping
             s: root.s
             info: root.shop
-            x: today.x + today.width + root.gap
-            y: today.y
-            width: page.rightW
-            height: today.height
+            x: root.landscape ? month.x + month.width + root.gap : today.x + today.width + root.gap
+            y: root.landscape ? page.lBodyY : today.y
+            width: root.m + page.innerW - x
+            height: root.landscape ? page.lBodyH : today.height
         }
     }
 
