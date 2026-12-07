@@ -9,6 +9,7 @@ Card {
     property string errorText: ""
     readonly property bool unreachable: configured && !loaded && errorText !== ""
     property real rowH: 70 * s
+    property bool showUpcoming: true   // false when "Coming up" has its own card
     title: "Today"
     color: "#E8E1FA"
 
@@ -18,8 +19,8 @@ Card {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: divider.top
-        anchors.bottomMargin: 14 * card.s
+        anchors.bottom: card.showUpcoming ? divider.top : parent.bottom
+        anchors.bottomMargin: card.showUpcoming ? 14 * card.s : 0
         clip: true
         property int maxRows: Math.max(1, Math.floor(height / card.rowH))
         property int overflow: card.events.length > maxRows ? card.events.length - (maxRows - 1) : 0
@@ -89,6 +90,7 @@ Card {
     // ---- next few days (bottom) ----
     Rectangle {
         id: divider
+        visible: card.showUpcoming
         anchors.bottom: upcomingCol.top
         anchors.bottomMargin: 16 * card.s
         width: parent.width
@@ -97,6 +99,7 @@ Card {
     }
     Column {
         id: upcomingCol
+        visible: card.showUpcoming
         anchors.bottom: parent.bottom
         width: parent.width
         spacing: 12 * card.s
@@ -107,7 +110,7 @@ Card {
             color: "#2E2A36"
         }
         Repeater {
-            model: card.upcoming
+            model: card.upcoming.slice(0, 3)
             Column {
                 width: upcomingCol.width
                 spacing: 2 * card.s

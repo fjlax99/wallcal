@@ -185,7 +185,7 @@ def _sorted_entries(entries):
     return out
 
 
-def build_view(events, now: datetime, upcoming_days=3, max_countdowns=3):
+def build_view(events, now: datetime, upcoming_days=7, max_countdowns=3):
     today = now.date()
     grid_start, grid_end = month_grid_bounds(today)
     index_end = max(grid_end, today + timedelta(days=upcoming_days))

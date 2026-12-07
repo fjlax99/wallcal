@@ -57,6 +57,7 @@ Window {
         readonly property real lClockW: 540 * root.s
         readonly property real lWeatherW: 420 * root.s
         readonly property real lTodayW: 520 * root.s
+        readonly property real lTodayH: 440 * root.s         // Today on top, photos below
         readonly property real lMiddleW: 760 * root.s        // month over shopping list
         readonly property real lMonthH: 460 * root.s
         readonly property real lBodyY: root.m + lHeaderH + root.gap
@@ -128,10 +129,11 @@ Window {
             configured: !!root.cal.configured
             loaded: !!root.cal.loaded
             errorText: root.cal.error || ""
+            showUpcoming: !root.landscape
             x: root.m
             y: root.landscape ? page.lBodyY : month.y + month.height + root.gap
             width: root.landscape ? page.lTodayW : page.pLeftW
-            height: root.landscape ? page.lBodyH : root.height - y - root.m
+            height: root.landscape ? page.lTodayH : root.height - y - root.m
         }
 
         MonthCard {
@@ -140,7 +142,7 @@ Window {
             month: root.cal.month || ({})
             note: root.cal.updated || ""
             noteWarn: !!root.cal.stale
-            x: root.landscape ? today.x + today.width + root.gap : root.m
+            x: root.landscape ? page.lTodayW + root.m + root.gap : root.m
             y: root.landscape ? page.lBodyY : countdowns.y + countdowns.height + root.gap
             width: root.landscape ? page.lMiddleW : page.pLeftW
             height: root.landscape ? page.lMonthH : page.pRow1H
@@ -150,11 +152,11 @@ Window {
             id: photos
             s: root.s
             pageColor: root.pageColor
-            // landscape: tall column on the right; portrait: beside the month
-            x: month.x + month.width + root.gap
-            y: month.y
-            width: root.m + page.innerW - x
-            height: root.landscape ? page.lBodyH : month.height
+            // landscape: under Today (left); portrait: beside the month
+            x: root.landscape ? root.m : month.x + month.width + root.gap
+            y: root.landscape ? today.y + today.height + root.gap : month.y
+            width: root.landscape ? page.lTodayW : root.m + page.innerW - x
+            height: root.landscape ? page.lBodyY + page.lBodyH - y : month.height
         }
 
         ShoppingCard {
@@ -166,6 +168,17 @@ Window {
             y: root.landscape ? month.y + month.height + root.gap : today.y
             width: root.landscape ? month.width : root.m + page.innerW - x
             height: root.landscape ? page.lBodyY + page.lBodyH - y : today.height
+        }
+
+        UpcomingCard {
+            id: upcoming
+            s: root.s
+            visible: root.landscape
+            days: root.cal.upcoming || []
+            x: month.x + month.width + root.gap
+            y: page.lBodyY
+            width: root.m + page.innerW - x
+            height: page.lBodyH
         }
     }
 
