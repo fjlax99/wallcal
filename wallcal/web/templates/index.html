@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F2">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Wall Calendar Setup</title>
+<style>
+  :root { --ink:#2E2A36; --muted:#6E6880; --bg:#FBF7F2; --blue:#DCEBFB; --lav:#E8E1FA; --pink:#FBE1EA;
+          --yellow:#FFF1C4; --teal:#D8F0F5; --accent:#3D7BD9; --bad:#B5475C; --good:#2E8B57; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); padding-bottom:110px;
+         font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 14px; }
+  h1 { font-size: 28px; margin: 6px 4px 4px; }
+  .sub { color: var(--muted); margin: 0 4px 16px; }
+  section { border-radius: 22px; padding: 18px; margin-bottom: 16px; }
+  section h2 { margin: 0 0 10px; font-size: 21px; }
+  .blue { background: var(--blue); } .lav { background: var(--lav); } .pink { background: var(--pink); }
+  .yellow { background: var(--yellow); } .teal { background: var(--teal); } .white { background: #fff; }
+  label { display:block; font-weight:600; margin: 12px 0 4px; }
+  input[type=text], input[type=password], input[type=url], input[type=time], input[type=number], textarea, select {
+    width:100%; font-size:17px; padding:11px 12px; border-radius:12px; border:1px solid #cfc8db; background:#fff; color:var(--ink); }
+  textarea { min-height: 70px; resize: vertical; font-size: 14px; }
+  .hint { color: var(--muted); font-size: 14.5px; margin: 4px 0 0; }
+  .btn { display:inline-block; border:0; border-radius:999px; padding:12px 20px; font-size:17px; font-weight:600;
+         background: var(--accent); color:#fff; cursor:pointer; text-decoration:none; }
+  .btn.light { background:#fff; color:var(--ink); border:1px solid #cfc8db; }
+  .btn.small { padding:7px 14px; font-size:15px; }
+  .btn.danger { background:#fff; color:var(--bad); border:1px solid #e8b9c4; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .row > * { flex:1; }
+  .cal { background:#fff; border-radius:16px; padding:12px 14px; margin-bottom:12px; }
+  .cal .top { display:flex; gap:10px; align-items:center; }
+  .cal .top input[type=text] { flex:1; }
+  .cal input[type=color] { width:48px; height:44px; border:0; background:none; padding:0; }
+  .check { display:flex; align-items:center; gap:10px; font-weight:500; margin-top:10px; }
+  .check input { width:22px; height:22px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap:8px; margin-top:14px; }
+  .thumb { position:relative; aspect-ratio:1; border-radius:12px; overflow:hidden; background:#f3d3de; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb button { position:absolute; top:5px; right:5px; width:32px; height:32px; border-radius:50%; border:0;
+                  background:rgba(0,0,0,.6); color:#fff; font-size:18px; line-height:32px; padding:0; }
+  .upload { display:block; text-align:center; padding:22px; border:2px dashed #e0a7bb; border-radius:18px;
+            background:#fff8fa; font-weight:600; cursor:pointer; }
+  .upload input { display:none; }
+  .progress { height:10px; background:#fff; border-radius:6px; overflow:hidden; margin-top:10px; display:none; }
+  .progress div { height:100%; width:0; background:#E2679A; transition: width .2s; }
+  .msg { margin-top:8px; font-size:15px; }
+  .ok { color: var(--good); } .bad { color: var(--bad); }
+  .radio { display:flex; gap:10px; align-items:flex-start; background:#fff; border-radius:14px; padding:12px; margin-top:8px; font-weight:500; }
+  .radio input { width:22px; height:22px; margin-top:2px; }
+  details { margin-top:10px; } summary { cursor:pointer; font-weight:600; color: var(--accent); }
+  details ol { padding-left: 22px; margin: 8px 0; } details li { margin-bottom: 4px; }
+  .savebar { position:fixed; left:0; right:0; bottom:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+             background: rgba(251,247,242,.95); border-top:1px solid #e6dfd5; text-align:center; backdrop-filter: blur(6px); }
+  .savebar .btn { width: 100%; max-width: 612px; font-size:19px; padding:15px; }
+  .status-line { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid #eee6f7; font-size:15.5px; }
+  .status-line:last-child { border-bottom:0; }
+  code { background:#fff; padding:1px 6px; border-radius:6px; font-size: 14px; }
+  .toast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:var(--ink); color:#fff;
+           padding:10px 18px; border-radius:999px; font-weight:600; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🗓️ Wall Calendar</h1>
+  <p class="sub">Changes show up on the screen within a few seconds, with no restart needed.</p>
+
+  <!-- PHOTOS -->
+  <section class="pink">
+    <h2>📷 Family photos</h2>
+    <label class="upload">＋ Add photos from your phone
+      <input id="photoInput" type="file" accept="image/*" multiple>
+    </label>
+    <div class="progress" id="progress"><div></div></div>
+    <div class="msg" id="photoMsg"></div>
+    <label for="photo_seconds">Seconds per photo</label>
+    <select id="photo_seconds">
+      <option value="10">10 seconds</option><option value="15">15 seconds</option>
+      <option value="20">20 seconds</option><option value="30">30 seconds</option>
+      <option value="45">45 seconds</option><option value="60">1 minute</option>
+      <option value="120">2 minutes</option><option value="300">5 minutes</option>
+    </select>
+    <div class="grid" id="photoGrid"></div>
+    <p class="hint" id="photoCount"></p>
+  </section>
+
+  <!-- CALENDARS -->
+  <section class="blue">
+    <h2>📅 Google Calendars</h2>
+    <div id="calList"></div>
+    <button class="btn light small" id="addCal" type="button">＋ Add a calendar</button>
+    <details>
+      <summary>Where do I find the calendar address?</summary>
+      <ol>
+        <li>On a computer, open <b>calendar.google.com</b>. (The phone app doesn't show this setting.)</li>
+        <li>Click the ⚙️ gear, then <b>Settings</b>.</li>
+        <li>On the left, under <b>Settings for my calendars</b>, click the calendar.</li>
+        <li>Click <b>Integrate calendar</b> and scroll down to <b>Secret address in iCal format</b>.</li>
+        <li>Copy that address (it ends in <code>.ics</code>) and paste it here. Email it to yourself to get it onto your phone.</li>
+      </ol>
+      <p class="hint">Keep this address private: anyone who has it can see the calendar.</p>
+    </details>
+    <details>
+      <summary>How do countdowns work?</summary>
+      <p class="hint" style="color:var(--ink)">The screen shows the next 3 countdown events, up to a year ahead, as “5 days until …”.
+        An event counts if you add <code>#countdown</code> to its <b>title or description</b> in Google Calendar
+        (the tag is hidden on the screen). Or tick <b>“Every event here is a countdown”</b> on one calendar
+        above, for example a calendar you named “Countdowns”.</p>
+    </details>
+  </section>
+
+  <!-- SHOPPING -->
+  <section class="yellow">
+    <h2>🛒 Shopping list (Todoist)</h2>
+    <label for="todoist_token">Todoist API token</label>
+    <input id="todoist_token" type="password" autocomplete="off" placeholder="Paste your token">
+    <p class="hint" id="tokenHint">In Todoist, go to Settings › Integrations › Developer and copy the <b>API token</b>.</p>
+    <label for="todoist_project">List (project) name</label>
+    <input id="todoist_project" type="text" placeholder="Shopping List">
+    <div class="msg" id="todoistMsg"></div>
+  </section>
+
+  <!-- WEATHER -->
+  <section class="teal">
+    <h2>🌤️ Weather</h2>
+    <label for="location">ZIP code or city</label>
+    <input id="location" type="text" placeholder="e.g. 11215 or Brooklyn, NY">
+    <div class="msg" id="weatherMsg"></div>
+  </section>
+
+  <!-- SCREEN -->
+  <section class="lav">
+    <h2>🖥️ Screen</h2>
+    <label>Which way should the picture turn?</label>
+    <label class="radio"><input type="radio" name="rotation" value="clockwise"> Turn clockwise ↻</label>
+    <label class="radio"><input type="radio" name="rotation" value="counterclockwise"> Turn counterclockwise ↺</label>
+    <label class="radio"><input type="radio" name="rotation" value="none"> Don't turn (monitor lying wide)</label>
+    <p class="hint">If the calendar comes out upside down, pick the other direction and save.</p>
+
+    <h2 style="margin-top:20px">🌙 Night mode</h2>
+    <label class="check"><input type="checkbox" id="night_enabled"> Turn the screen off at night</label>
+    <div class="row">
+      <div><label for="night_start">Off at</label><input id="night_start" type="time"></div>
+      <div><label for="night_end">On at</label><input id="night_end" type="time"></div>
+    </div>
+  </section>
+
+  <!-- STATUS -->
+  <section class="white">
+    <h2>ℹ️ Status</h2>
+    <div id="statusBox">Loading…</div>
+  </section>
+</main>
+
+<div class="savebar"><button class="btn" id="saveBtn" type="button">Save settings</button></div>
+<div class="toast" id="toast"></div>
+
+<template id="calTpl">
+  <div class="cal">
+    <div class="top">
+      <input type="color" class="c-color">
+      <input type="text" class="c-name" placeholder="Name (e.g. Family)">
+      <button class="btn danger small c-remove" type="button">Remove</button>
+    </div>
+    <label>Secret iCal address</label>
+    <textarea class="c-url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"></textarea>
+    <label class="check"><input type="checkbox" class="c-countdown"> Every event here is a countdown</label>
+    <div class="msg c-msg"></div>
+  </div>
+</template>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const PALETTE = ["#4A90E2", "#9B6DD6", "#E2679A", "#E0A325", "#3BAA7A", "#E5734A", "#4FB3BF", "#7A8699"];
+let tokenSet = false;
+
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+function addCalRow(cal) {
+  const node = $("calTpl").content.firstElementChild.cloneNode(true);
+  const n = document.querySelectorAll("#calList .cal").length;
+  node.querySelector(".c-color").value = cal.color || PALETTE[n % PALETTE.length];
+  node.querySelector(".c-name").value = cal.name || "";
+  node.querySelector(".c-url").value = cal.url || "";
+  const cd = node.querySelector(".c-countdown");
+  cd.checked = !!cal.countdowns;
+  cd.addEventListener("change", () => {  // only one countdown calendar
+    if (cd.checked) document.querySelectorAll(".c-countdown").forEach(o => { if (o !== cd) o.checked = false; });
+  });
+  node.querySelector(".c-remove").addEventListener("click", () => node.remove());
+  $("calList").appendChild(node);
+}
+
+function collect() {
+  const cals = [...document.querySelectorAll("#calList .cal")].map(el => ({
+    name: el.querySelector(".c-name").value.trim(),
+    url: el.querySelector(".c-url").value.trim(),
+    color: el.querySelector(".c-color").value,
+    countdowns: el.querySelector(".c-countdown").checked,
+  })).filter(c => c.url);
+  const rot = document.querySelector("input[name=rotation]:checked");
+  return {
+    calendars: cals,
+    todoist_token: $("todoist_token").value.trim(),
+    todoist_project: $("todoist_project").value.trim(),
+    location: $("location").value.trim(),
+    rotation: rot ? rot.value : "clockwise",
+    photo_seconds: parseInt($("photo_seconds").value, 10),
+    night_enabled: $("night_enabled").checked,
+    night_start: $("night_start").value || "00:00",
+    night_end: $("night_end").value || "06:00",
+  };
+}
+
+function fill(s) {
+  $("calList").innerHTML = "";
+  (s.calendars.length ? s.calendars : [{}]).forEach(addCalRow);
+  tokenSet = s.todoist_token_set;
+  $("todoist_token").value = "";
+  $("todoist_token").placeholder = tokenSet ? "Saved " + s.todoist_token_hint + " (paste to replace)" : "Paste your token";
+  $("todoist_project").value = s.todoist_project;
+  $("location").value = s.location;
+  document.querySelectorAll("input[name=rotation]").forEach(r => r.checked = r.value === s.rotation);
+  const sel = $("photo_seconds");
+  if (![...sel.options].some(o => +o.value === s.photo_seconds)) sel.add(new Option(s.photo_seconds + " seconds", s.photo_seconds));
+  sel.value = String(s.photo_seconds);
+  $("night_enabled").checked = s.night_enabled;
+  $("night_start").value = s.night_start;
+  $("night_end").value = s.night_end;
+}
+
+async function load() {
+  const r = await fetch("/api/settings"); fill(await r.json());
+  loadPhotos(); loadStatus();
+}
+
+function setMsg(el, res) {
+  if (!el) return;
+  el.textContent = res ? (res.ok ? "✓ " : "⚠️ ") + res.message : "";
+  el.className = (el.className.replace(/\b(ok|bad)\b/g, "").trim()) + (res ? (res.ok ? " ok" : " bad") : "");
+}
+
+async function save() {
+  const btn = $("saveBtn"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const r = await fetch("/api/settings", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(collect()) });
+    if (!r.ok) throw new Error("save failed");
+    const data = await r.json(); fill(data.settings);
+    toast("Saved ✓");
+    btn.textContent = "Checking connections…";
+    const c = await (await fetch("/api/check", { method: "POST" })).json();
+    document.querySelectorAll("#calList .cal").forEach((el, i) => setMsg(el.querySelector(".c-msg"), c.calendars[i]));
+    setMsg($("todoistMsg"), c.todoist); setMsg($("weatherMsg"), c.weather);
+  } catch (e) { toast("Couldn't save. Is the Pi on?"); }
+  btn.disabled = false; btn.textContent = "Save settings";
+}
+
+async function loadPhotos() {
+  const list = await (await fetch("/api/photos")).json();
+  const grid = $("photoGrid"); grid.innerHTML = "";
+  list.forEach(p => {
+    const d = document.createElement("div"); d.className = "thumb";
+    d.innerHTML = `<img loading="lazy" src="/thumbs/${p.name}" alt=""><button type="button" aria-label="Delete">✕</button>`;
+    d.querySelector("button").onclick = async () => {
+      if (!confirm("Delete this photo from the wall calendar?")) return;
+      await fetch("/api/photos/" + p.name, { method: "DELETE" }); loadPhotos();
+    };
+    grid.appendChild(d);
+  });
+  $("photoCount").textContent = list.length ? `${list.length} photo${list.length === 1 ? "" : "s"} on the calendar. Tap ✕ to delete one.` : "No photos yet.";
+}
+
+$("photoInput").addEventListener("change", async (ev) => {
+  const files = [...ev.target.files]; if (!files.length) return;
+  const bar = $("progress"), fillBar = bar.firstElementChild, msg = $("photoMsg");
+  bar.style.display = "block"; let ok = 0, bad = 0;
+  for (let i = 0; i < files.length; i++) {
+    msg.textContent = `Uploading ${i + 1} of ${files.length}…`; msg.className = "msg";
+    fillBar.style.width = (100 * i / files.length) + "%";
+    const fd = new FormData(); fd.append("photos", files[i], files[i].name);
+    try {
+      const r = await fetch("/api/photos", { method: "POST", body: fd });
+      const j = await r.json(); if (r.ok && j.ok) ok++; else bad++;
+    } catch (e) { bad++; }
+  }
+  fillBar.style.width = "100%";
+  msg.textContent = `✓ Added ${ok} photo${ok === 1 ? "" : "s"}` + (bad ? `. ${bad} couldn't be read (try JPEG or PNG).` : "");
+  msg.className = "msg " + (bad ? "bad" : "ok");
+  setTimeout(() => bar.style.display = "none", 800);
+  ev.target.value = ""; loadPhotos();
+});
+
+function ago(ts) {
+  if (!ts) return "never";
+  const m = Math.round((Date.now() / 1000 - ts) / 60);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); return h < 48 ? h + " hr ago" : Math.round(h / 24) + " days ago";
+}
+
+async function loadStatus() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    const src = s.sources || {};
+    const line = (label, value, cls) => `<div class="status-line"><span>${esc(label)}</span><span class="${cls || ""}">${esc(value)}</span></div>`;
+    const srcLine = (label, k) => {
+      const x = src[k]; if (!x) return line(label, "—");
+      if (x.error) return line(label, "⚠️ " + x.error + (x.updated ? " (showing data from " + ago(x.updated) + ")" : ""), "bad");
+      return line(label, x.updated ? "Updated " + ago(x.updated) : "Not set up", x.updated ? "ok" : "");
+    };
+    let html = line("Screen app", s.screen_running ? "Running" : "Not running", s.screen_running ? "ok" : "bad");
+    html += line("Address", s.ip ? `http://${s.ip}:${location.port || 80}` : "—");
+    html += srcLine("Calendar", "calendar") + srcLine("Shopping list", "shopping") + srcLine("Weather", "weather");
+    html += line("Photos", s.photos ?? "—");
+    html += line("Night mode method", s.night_method_label || "Not used yet (shows after the first night)");
+    if (s.rotation) html += line("Rotation", s.rotation);
+    $("statusBox").innerHTML = html;
+  } catch (e) { $("statusBox").textContent = "Couldn't read status."; }
+}
+
+$("addCal").onclick = () => addCalRow({});
+$("saveBtn").onclick = save;
+setInterval(loadStatus, 15000);
+load();
+</script>
+</body>
+</html>
