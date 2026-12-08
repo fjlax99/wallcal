@@ -106,21 +106,62 @@ curl -fsSL https://raw.githubusercontent.com/fjlax99/wallcal/main/install.sh | b
 
 ### A. From your computer, over Wi-Fi (SSH)
 
-1. Open a terminal:
-   - **Mac:** open **Terminal** (press ⌘+Space, type `Terminal`, press Return).
-   - **Windows 10/11:** open **PowerShell** (Start menu, type `PowerShell`).
-2. Connect to the Pi. Replace `family` with the username you chose in step 2:
+This is **two steps**: first you connect your laptop to the Pi, then you paste the install
+command. The install command only works **after** you've connected. Pasted straight into
+PowerShell, it runs on your laptop instead of the Pi and either fails or does nothing.
 
-   ```bash
-   ssh family@wallcal.local
-   ```
+**Before you start:** the Pi is on and showing its desktop, and your laptop is on the
+**same Wi-Fi** as the Pi.
 
-   - If it asks *"Are you sure you want to continue connecting?"*, type `yes` and press Enter.
-   - Type your Pi password. Nothing shows while you type; that's normal. Press Enter.
-   - If it says the host can't be found, wait a minute and try again. If that still fails,
-     find the Pi's address in your Wi-Fi router's app (it'll be listed as `wallcal`) and use
-     `ssh family@192.168.x.x` instead.
-3. Copy and paste the install command above and press Enter. Type your password if asked.
+**Step 1: Open PowerShell (Windows) or Terminal (Mac)**
+
+- **Windows:** click Start, type `PowerShell`, and click **Windows PowerShell**. You get a
+  dark window with a line like `PS C:\Users\YourName>`.
+- **Mac:** press ⌘+Space, type `Terminal`, and press Return.
+
+**Step 2: Connect to the Pi**
+
+Type this, replacing `family` with the **username you chose in Raspberry Pi Imager**, then press Enter:
+
+```bash
+ssh family@wallcal.local
+```
+
+What you should see:
+
+1. The first time, a question like *"Are you sure you want to continue connecting (yes/no)?"*.
+   Type `yes` and press Enter.
+2. `family@wallcal.local's password:`. Type your Pi password and press Enter.
+   **Nothing appears while you type**, not even dots. That's normal; just type it and press Enter.
+3. The line at the bottom changes to something like **`family@wallcal:~ $`**. Your laptop
+   is now connected: anything you type runs **on the Pi**.
+
+**Step 3: Paste the install command**
+
+Copy the install command from above. In PowerShell, **right-click** inside the window to
+paste (or press Ctrl+V); on a Mac press ⌘+V. Press Enter, and type your Pi password again if
+asked.
+
+Lots of text scrolls by for 10–20 minutes. Leave the window open. At the end it says
+**All done!** and the Pi reboots, which closes the connection. That's expected.
+
+**If step 2 doesn't work**
+
+| What you see | What to do |
+|---|---|
+| `ssh : The term 'ssh' is not recognized` | Windows is missing SSH. Open **Settings › System › Optional features › View features**, search **OpenSSH Client**, install it, then reopen PowerShell. Or use option **B** below. |
+| `Could not resolve hostname wallcal.local` | Your laptop can't find the Pi by name. Use its number instead (see *Finding the Pi's address* below): `ssh family@192.168.1.57` |
+| `Connection timed out` or nothing happens for a minute | The Pi isn't reachable. Check that it's on, that both devices are on the same Wi-Fi (not a guest network), and that **SSH was turned on** in Imager. If not, use option **B**. |
+| `Permission denied, please try again` | Wrong username or password. Use the ones you set in Imager; both are case-sensitive. |
+| `curl : A parameter cannot be found that matches parameter name 'fsSL'` | You pasted the install command into PowerShell **before connecting**. Do step 2 first, wait for `family@wallcal:~ $`, then paste. |
+| `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` | You re-flashed the card. Run `ssh-keygen -R wallcal.local` and try again. |
+
+**Finding the Pi's address**
+
+- **Router app or website:** look at the list of connected devices for **wallcal** and note
+  its address, like `192.168.1.57`.
+- **On the Pi itself:** plug in a keyboard, press **Ctrl + Alt + T**, type `hostname -I`, and
+  press Enter. The first number shown (like `192.168.1.57`) is the address.
 
 ### B. With a keyboard plugged into the Pi (one time)
 
