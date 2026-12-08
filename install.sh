@@ -21,6 +21,11 @@ die()  { printf '\033[1;31m[x] %s\033[0m\n' "$*"; exit 1; }
 [ "$(id -u)" -ne 0 ] || die "Run this as your normal user, not with sudo (e.g. just: bash install.sh)."
 command -v apt-get >/dev/null || die "This installer is for Raspberry Pi OS."
 sudo -v || die "Need your password for system setup."
+# Keep sudo's password check alive for the whole install (it can take over 15 minutes),
+# so the reboot at the end doesn't stop and wait for the password again.
+( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+SUDO_KEEPALIVE=$!
+trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null || true' EXIT
 
 # ------------------------------------------------------------------ packages
 say "Installing system packages (this can take 10-15 minutes the first time)"
@@ -130,7 +135,10 @@ if [ "${WALLCAL_NO_REBOOT:-0}" = "1" ]; then
 else
   echo "Rebooting in 15 seconds... (press Ctrl+C to cancel)"
   sleep 15
-  sudo reboot
+  echo "Rebooting now. This window will disconnect; the calendar appears in 1-2 minutes."
+  if ! sudo reboot; then
+    warn "Couldn't reboot automatically. Please type:  sudo reboot"
+  fi
 fi
 }
 
