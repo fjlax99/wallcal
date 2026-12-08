@@ -96,5 +96,7 @@ def normalize(data):
 
 
 def is_configured(s):
-    """True once the user has entered at least one data source."""
-    return bool(s["calendars"] or s["todoist_token"])
+    """True once the user has saved settings from the phone page at least once
+    (or entered a data source). Until then the screen shows the setup QR code."""
+    return bool(s["calendars"] or s["todoist_token"] or s["location"]
+                or paths.SETTINGS_FILE.exists())

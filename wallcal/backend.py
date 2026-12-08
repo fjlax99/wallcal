@@ -169,7 +169,7 @@ class Backend(QObject):
 
     @Property(bool, notify=setupChanged)
     def setupNeeded(self):
-        return not self._demo and not settings_mod.is_configured(self._settings)
+        return not self._demo and not self._photos and not settings_mod.is_configured(self._settings)
 
     @Property(str, notify=setupChanged)
     def setupUrl(self):
@@ -443,6 +443,7 @@ class Backend(QObject):
             keep = [n for n in self._photo_order if n in set(names)]
             self._photo_order = keep + list(added)  # new uploads show up next
             self.photosChanged.emit()
+            self.setupChanged.emit()
 
     def _check_network(self):
         ip = None if self._demo else local_ip()

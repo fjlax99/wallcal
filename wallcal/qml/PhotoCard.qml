@@ -9,6 +9,7 @@ Rectangle {
     property int seconds: backend.photoSeconds
     property bool paused: backend.nightMode
     property Image front: null
+    readonly property bool small: height < 480 * s   // landscape photo window
     property int failures: 0
     radius: 34 * s
     color: "#FBE1EA"
@@ -99,20 +100,21 @@ Rectangle {
     Column {
         anchors.centerIn: parent
         width: parent.width - 60 * card.s
-        spacing: 14 * card.s
+        spacing: (card.small ? 8 : 14) * card.s
         visible: card.count === 0
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: "📷"
+            visible: !card.small
             font.pixelSize: 80 * card.s
         }
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: "Add family photos"
-            font.pixelSize: 36 * card.s
+            text: "📷  Add family photos"
+            font.pixelSize: (card.small ? 32 : 36) * card.s
             font.weight: Font.Bold
             color: "#2E2A36"
         }
@@ -120,14 +122,14 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: backend.setupUrl ? "Scan with your phone, or open\n" + backend.setupUrl
+            text: backend.setupUrl ? (card.small ? "Scan, or open " : "Scan with your phone, or open\n") + backend.setupUrl
                                    : "Connect the Pi to Wi-Fi to add photos"
             font.pixelSize: 23 * card.s
             color: "#8A4B63"
         }
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 190 * card.s
+            width: (card.small ? 170 : 190) * card.s
             height: width
             visible: backend.qrSource !== ""
             source: backend.qrSource
