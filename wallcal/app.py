@@ -35,7 +35,11 @@ def main():
     ap.add_argument("--demo", action="store_true", help="show sample data")
     ap.add_argument("--windowed", metavar="WxH", help="run in a window instead of fullscreen")
     ap.add_argument("--screenshot", metavar="FILE", help="save a screenshot after a few seconds and quit")
+    ap.add_argument("--selftest", action="store_true",
+                    help="load the screen layout with sample data and exit 0 if it works (used by auto-update)")
     args = ap.parse_args()
+    if args.selftest:
+        args.demo = True
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     paths.ensure_dirs()
@@ -55,9 +59,11 @@ def main():
     backend = Backend(family, demo=args.demo)
     engine = QQmlApplicationEngine()
     engine.quit.connect(app.quit)
+    qml_warnings = []
+    engine.warnings.connect(lambda ws: qml_warnings.extend(w.toString() for w in ws))
     engine.rootContext().setContextProperty("backend", backend)
-    w, h = 1080, 1920
-    fullscreen = not args.windowed and not args.screenshot
+    w, h = 1920, 1080
+    fullscreen = not args.windowed and not args.screenshot and not args.selftest
     if args.windowed:
         w, h = (int(x) for x in args.windowed.lower().split("x"))
     engine.rootContext().setContextProperty("startFullScreen", fullscreen)
@@ -68,6 +74,18 @@ def main():
         logging.error("Failed to load the screen layout (QML)")
         return 1
     window = engine.rootObjects()[0]
+
+    if args.selftest:
+        # Let bindings, timers and the first photo/clock ticks run, then judge.
+        def finish():
+            for w_ in qml_warnings:
+                logging.error("QML: %s", w_)
+            print("selftest:", "FAILED" if qml_warnings else "OK", flush=True)
+            os._exit(1 if qml_warnings else 0)  # skip teardown noise
+        QTimer.singleShot(3000, finish)
+        return app.exec()
+
+    backend.mark_started()
 
     def reshow():
         if fullscreen:

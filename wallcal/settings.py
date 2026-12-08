@@ -22,6 +22,7 @@ DEFAULTS = {
     "night_start": "00:00",
     "night_end": "06:00",
     "timezone": "America/New_York",
+    "auto_update": True,              # nightly update check (scripts/auto-update.sh)
 }
 
 _lock = threading.Lock()
@@ -87,6 +88,7 @@ def normalize(data):
     except (TypeError, ValueError):
         out["photo_seconds"] = DEFAULTS["photo_seconds"]
     out["night_enabled"] = bool(out.get("night_enabled"))
+    out["auto_update"] = bool(out.get("auto_update"))
     for key in ("night_start", "night_end"):
         val = str(out.get(key) or "")
         m = _TIME_RE.match(val)

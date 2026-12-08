@@ -149,6 +149,14 @@
     </div>
   </section>
 
+  <!-- UPDATES -->
+  <section class="white">
+    <h2>🔄 Updates</h2>
+    <label class="check"><input type="checkbox" id="auto_update"> Install updates automatically</label>
+    <p class="hint">Checks GitHub once a night around 3 AM, while the screen is off. If a new version
+      doesn't start properly, the calendar goes back to the previous one by itself.</p>
+  </section>
+
   <!-- STATUS -->
   <section class="white">
     <h2>ℹ️ Status</h2>
@@ -217,6 +225,7 @@ function collect() {
     night_enabled: $("night_enabled").checked,
     night_start: $("night_start").value || "00:00",
     night_end: $("night_end").value || "06:00",
+    auto_update: $("auto_update").checked,
   };
 }
 
@@ -235,6 +244,7 @@ function fill(s) {
   $("night_enabled").checked = s.night_enabled;
   $("night_start").value = s.night_start;
   $("night_end").value = s.night_end;
+  $("auto_update").checked = s.auto_update;
 }
 
 async function load() {
@@ -321,6 +331,14 @@ async function loadStatus() {
     html += line("Photos", s.photos ?? "—");
     html += line("Night mode method", s.night_method_label || "Not used yet (shows after the first night)");
     if (s.rotation) html += line("Rotation", s.rotation);
+    const v = s.version || {}, u = s.update || {};
+    html += line("Version", v.commit ? `${v.commit} (${v.date})` : "—");
+    html += line("Automatic updates", u.enabled === false ? "Off" : "On");
+    html += line("Last update check", u.last_check ? ago(u.last_check) : "Not yet (runs nightly around 3 AM)");
+    if (u.last_message) {
+      const cls = {"updated": "ok", "up-to-date": "ok", "rolled-back": "bad", "error": "bad"}[u.last_result] || "";
+      html += line("Last result", u.last_message, cls);
+    }
     $("statusBox").innerHTML = html;
   } catch (e) { $("statusBox").textContent = "Couldn't read status."; }
 }

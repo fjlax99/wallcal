@@ -83,6 +83,7 @@ class Backend(QObject):
         self._rotation_note = ""
         self._shift = (0, 0)
         self._last_day = None
+        self._started_at = None
 
         self._jobDone.connect(self._on_job_done)
 
@@ -224,8 +225,14 @@ class Backend(QObject):
                 self.refresh_all()
         self._last_day = now.date()
 
+    def mark_started(self):
+        """The screen layout loaded. Recorded so auto-update can tell the app really came up."""
+        self._started_at = time.time()
+        self._write_status()
+
     def _minute_tick(self):
         self._rebuild_views()
+        self._write_status()  # heartbeat (also during night mode)
         if not self._night and self._display:
             self._display_pool.submit(self._display.keep_awake)
 
@@ -510,8 +517,12 @@ class Backend(QObject):
         self._write_status()
 
     def _write_status(self):
+        if self._demo:
+            return  # never overwrite the real status with sample data
         st = {
             "time": time.time(),
+            "pid": os.getpid(),
+            "started_at": self._started_at,
             "ip": self._ip,
             "session": self._display.session if self._display else "demo",
             "rotation": self._rotation_note,

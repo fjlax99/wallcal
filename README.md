@@ -319,17 +319,32 @@ also shifts by a few pixels every few minutes.
 
 ## 10. Updating later
 
-Connect like in [step 4A](#a-from-your-computer-over-wi-fi-ssh) (or open a Terminal with a
-keyboard), then run:
+**Automatic (default):** every night around **3 AM**, while the screen is off, the Pi
+checks GitHub for a new version and installs it. You'll find a switch for this under
+**Updates** on the phone page. The **Status** box there shows the installed version, when it
+last checked, and what happened.
+
+It's careful:
+- It does nothing if there's nothing new.
+- It never overwrites changes made on the Pi. If files in `~/wallcal` were edited there, it
+  skips the update and says why.
+- It tests the new version before switching to it, and checks that the screen and phone page
+  come back afterwards. If they don't, it **goes back to the previous version** by itself and
+  won't retry that version until a newer one is published.
+- If the Pi was off at 3 AM, it checks the next time it's on.
+
+**Update right now:** connect like in [step 4A](#a-from-your-computer-over-wi-fi-ssh)
+(or open a Terminal with a keyboard), then run:
 
 ```bash
 ~/wallcal/update.sh
 ```
 
-It downloads the latest version and restarts the calendar. Your settings and photos are kept.
-Running the install command again also works, but it reboots at the end.
+Your settings and photos are kept either way. To see the update history:
 
----
+```bash
+journalctl --user -u wallcal-update --no-pager -n 50
+```
 
 ## 11. Troubleshooting
 
@@ -395,7 +410,9 @@ monitor's input is set to **HDMI** (use the buttons on the monitor).
 | `wallcal/weather_source.py` | Open-Meteo geocoding and forecast |
 | `wallcal/display_control.py` | Rotation and HDMI power (Wayland `wlr-randr`/`wlopm`, X11 `xrandr`/`xset`) |
 | `wallcal/web/` | Phone setup page (Flask, port 8080) |
-| `systemd/` | User services: `wallcal` (screen) and `wallcal-web` (phone page), both auto-restart |
+| `systemd/` | User services: `wallcal` (screen) and `wallcal-web` (phone page), both auto-restart; `wallcal-update.timer` (nightly update) |
+| `scripts/auto-update.sh` | Nightly update: fetch, safety checks, self-test, health check, rollback |
+| `scripts/lib-update.sh` | Steps shared by `install.sh`, `update.sh` and `auto-update.sh` |
 
 Try the layout on any Linux/Mac computer with sample data:
 

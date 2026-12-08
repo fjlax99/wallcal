@@ -4,6 +4,7 @@ LAN only, no login: anyone on your home Wi-Fi can open it.
 """
 import json
 import logging
+import subprocess
 import time
 
 from flask import Flask, abort, jsonify, render_template, request, send_from_directory
@@ -51,7 +52,7 @@ def post_settings():
     current = settings_mod.load()
     new = dict(current)
     for key in ("calendars", "todoist_project", "rotation", "location", "photo_seconds",
-                "night_enabled", "night_start", "night_end"):
+                "night_enabled", "night_start", "night_end", "auto_update"):
         if key in incoming:
             new[key] = incoming[key]
     # The token is never sent back to the phone; blank means "keep the saved one".
@@ -114,7 +115,24 @@ def status():
         st = {}
     st["screen_running"] = bool(st.get("time")) and time.time() - st.get("time", 0) < 15 * 60
     st["ip"] = st.get("ip") or local_ip()
+    st["version"] = _version()
+    try:
+        st["update"] = json.loads(paths.UPDATE_STATUS_FILE.read_text())
+    except (OSError, ValueError):
+        st["update"] = {}
+    st["update"]["enabled"] = settings_mod.load()["auto_update"]
     return jsonify(st)
+
+
+def _version():
+    """Installed version: short commit and its date, from the git checkout."""
+    try:
+        out = subprocess.run(["git", "-C", str(paths.APP_DIR), "log", "-1", "--format=%h|%cs"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+        commit, date = out.split("|")
+        return {"commit": commit, "date": date}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {"commit": "", "date": ""}
 
 
 @app.get("/api/photos")

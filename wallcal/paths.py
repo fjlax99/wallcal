@@ -17,6 +17,8 @@ PHOTOS_DIR = DATA_DIR / "photos"
 THUMBS_DIR = DATA_DIR / "thumbs"
 STATUS_FILE = DATA_DIR / "status.json"
 QR_FILE = DATA_DIR / "setup-qr.png"
+UPDATE_STATUS_FILE = DATA_DIR / "update-status.json"   # written by scripts/auto-update.sh
+APP_DIR = Path(__file__).resolve().parent.parent
 
 WEB_PORT = int(os.environ.get("WALLCAL_PORT", "8080"))
 

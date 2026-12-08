@@ -1,0 +1,8 @@
+[Unit]
+Description=WallCal automatic update check
+
+[Service]
+Type=oneshot
+WorkingDirectory=@DIR@
+ExecStart=@DIR@/scripts/auto-update.sh
+TimeoutStartSec=45min

@@ -103,18 +103,14 @@ fi
 
 # ------------------------------------------------------------------ services
 say "Setting up autostart"
-UNIT_DIR="$HOME/.config/systemd/user"
-mkdir -p "$UNIT_DIR"
-for u in wallcal.service wallcal-web.service; do
-  sed "s|@DIR@|$INSTALL_DIR|g" "systemd/$u" > "$UNIT_DIR/$u"
-done
 # Remove an older desktop-autostart entry if one exists (we use systemd now)
 rm -f "$HOME/.config/autostart/wallcal.desktop"
 # Start our user services at boot, even before the desktop logs in
 sudo loginctl enable-linger "$USER"
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-systemctl --user daemon-reload
-systemctl --user enable wallcal.service wallcal-web.service
+# Screen, phone page, and the nightly automatic-update timer (3 AM)
+# shellcheck source=scripts/lib-update.sh
+. "$INSTALL_DIR/scripts/lib-update.sh"
+wallcal_install_units "$INSTALL_DIR"
 systemctl --user restart wallcal-web.service || warn "Setup page didn't start yet; it will after the reboot"
 
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
