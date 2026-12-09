@@ -25,10 +25,15 @@ Card {
         anchors.right: parent.right
         anchors.rightMargin: card.padding
         y: 32 * card.s
-        visible: card.bids.length > 0
-        text: card.bids.length + (card.bids.length === 1 ? " open bid" : " open bids")
+        // Open-bid count plus feed freshness; a stale or broken feed shows here in red.
+        readonly property bool warn: !!card.info.feed_note || !!card.info.stale
+        visible: text !== ""
+        text: warn ? (card.info.feed_note || card.info.updated || "")
+                   : [card.bids.length ? card.bids.length + (card.bids.length === 1 ? " open bid" : " open bids") : "",
+                      card.info.updated || ""].filter(function(x) { return x !== ""; }).join("  ·  ")
         font.pixelSize: 24 * card.s
-        color: "#857A72"
+        font.weight: warn ? Font.Bold : Font.Normal
+        color: warn ? "#A34F4F" : "#857A72"
     }
 
     EmptyState {

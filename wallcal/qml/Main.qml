@@ -50,13 +50,11 @@ Window {
         readonly property real headerH: (root.landscape ? 150 : 160) * root.s
         readonly property real clockW: 540 * root.s
         readonly property real weatherW: 420 * root.s
-        readonly property real bidsW: 740 * root.s       // left column
-        readonly property real middleW: 540 * root.s     // Today over To Do
-        readonly property real todayH: 200 * root.s
+        readonly property real bidsW: 700 * root.s       // left column
+        readonly property real middleW: 480 * root.s     // To Do; Replies & addenda gets the rest
         // portrait (1080x1920)
-        readonly property real pSummaryH: 100 * root.s
-        readonly property real pBidsH: 720 * root.s
-        readonly property real pTodayH: 250 * root.s
+        readonly property real pTodayH: 150 * root.s
+        readonly property real pBidsH: 820 * root.s
         readonly property real pLeftW: (innerW - root.gap) * 0.52
 
         // ---- clock & date ----
@@ -108,55 +106,29 @@ Window {
             height: page.headerH
         }
 
-        // ---- summary / feed freshness ----
-        Rectangle {
-            id: feedPill
-            readonly property bool warn: !!root.wk.feed_note || !!root.wk.stale
-            readonly property string summary: {
-                var hot = 0, late = 0, b = root.wk.bids || [], t = root.wk.tasks || [];
-                for (var i = 0; i < b.length; i++) if (b[i].urgency === "red") hot++;
-                for (var j = 0; j < t.length; j++) late += t[j].overdue;
-                var bits = [];
-                bits.push(hot ? hot + (hot === 1 ? " bid" : " bids") + " due within 48 hrs" : "No bids due in the next 48 hrs");
-                if (late) bits.push(late + " overdue");
-                return bits.join("  ·  ");
-            }
+        // ---- today's meetings: a short strip between the clock and the weather ----
+        // (landscape), or under the clock (portrait). Feed freshness is shown on the Bids card.
+        TodayCard {
+            id: today
+            s: root.cs
+            compact: true
+            events: root.wk.today || []
+            configured: true
+            loaded: !!root.wk.loaded || !!root.wk.cal_loaded
+            errorText: ""
+            dropPastWhenFull: true
+            rowH: 34 * root.s
+            color: "#ECEAEF"
             x: root.landscape ? clockArea.x + clockArea.width + root.gap : root.m
             y: root.landscape ? root.m : clockArea.y + clockArea.height + root.gap
             width: root.landscape ? weather.x - root.gap - x : page.innerW
-            height: root.landscape ? page.headerH : page.pSummaryH
-            radius: 34 * root.s
-            color: warn ? "#F1E2E2" : "#ECEAEF"
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 40 * root.s
-                spacing: 6 * root.s
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: !root.wk.configured ? "Work feed not set up"
-                          : (root.wk.feed_note || (root.wk.loaded ? feedPill.summary : "Work feed · waiting for first sync"))
-                    font.pixelSize: (feedPill.warn ? 32 : 34) * root.s
-                    font.weight: Font.Bold
-                    color: feedPill.warn ? "#A34F4F" : root.ink
-                }
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    visible: text !== ""
-                    text: (root.wk.updated || "") + (root.wk.skipped ? "  ·  " + root.wk.skipped + " item(s) skipped" : "")
-                    font.pixelSize: 22 * root.s
-                    color: feedPill.warn ? "#A34F4F" : "#857E92"
-                }
-            }
+            height: root.landscape ? page.headerH : page.pTodayH
         }
 
         // ---- cards ----
-        // landscape: Bids (left, big) | Today over To Do | Replies & addenda
-        // portrait:  Bids on top, then Today / Replies side by side, To Do under Today
-        readonly property real bodyY: feedPill.y + feedPill.height + root.gap
+        // landscape: Bids (left) | To Do | Replies & addenda
+        // portrait:  Bids on top, then To Do / Replies side by side
+        readonly property real bodyY: today.y + today.height + root.gap
         readonly property real bodyBottom: height - root.m
 
         BidsCard {
@@ -169,37 +141,22 @@ Window {
             width: root.landscape ? page.bidsW : page.innerW
             height: root.landscape ? page.bodyBottom - y : page.pBidsH
         }
-        TodayCard {
-            id: today
-            s: root.cs
-            events: root.wk.today || []
-            configured: true
-            loaded: !!root.wk.loaded || !!root.wk.cal_loaded
-            errorText: ""
-            dropPastWhenFull: true
-            rowH: 58 * root.cs
-            color: "#ECEAEF"
-            x: root.landscape ? bids.x + bids.width + root.gap : root.m
-            y: root.landscape ? page.bodyY : bids.y + bids.height + root.gap
-            width: root.landscape ? page.middleW : page.pLeftW
-            height: root.landscape ? page.todayH : page.pTodayH
-        }
         TasksCard {
             id: tasks
             s: root.cs
             groups: root.wk.tasks || []
             info: root.wk
-            x: today.x
-            y: today.y + today.height + root.gap
-            width: today.width
+            x: root.landscape ? bids.x + bids.width + root.gap : root.m
+            y: root.landscape ? page.bodyY : bids.y + bids.height + root.gap
+            width: root.landscape ? page.middleW : page.pLeftW
             height: page.bodyBottom - y
         }
         InboxCard {
             id: inbox
             s: root.cs
             inbox: root.wk.inbox || ({})
-            x: today.x + today.width + root.gap
-            y: today.y
+            x: tasks.x + tasks.width + root.gap
+            y: tasks.y
             width: root.m + page.innerW - x
             height: page.bodyBottom - y
         }

@@ -9,14 +9,26 @@ Card {
     readonly property bool unreachable: configured && !loaded && errorText !== ""
     property real rowH: 70 * s
     property bool dropPastWhenFull: false  // hide finished meetings if space is short
-    title: "Today"
+    property bool compact: false           // short strip: "Today" label on the left, no card title
+    title: compact ? "" : "Today"
     color: "#E8E1FA"
+
+    Text {
+        id: sideLabel
+        visible: card.compact
+        anchors.verticalCenter: parent.verticalCenter
+        width: visible ? 130 * card.s : 0
+        text: "Today"
+        font.pixelSize: 36 * card.s
+        font.weight: Font.Bold
+        color: "#2E2A36"
+    }
 
     // ---- today's meetings and calendar events ----
     Item {
         id: todayArea
         anchors.top: parent.top
-        anchors.left: parent.left
+        anchors.left: sideLabel.right
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         clip: true
@@ -33,7 +45,7 @@ Card {
         EmptyState {
             s: card.s
             visible: todayArea.list.length === 0
-            emoji: card.unreachable ? "⚠️" : (card.configured ? "🌤️" : "📅")
+            emoji: card.compact ? "" : card.unreachable ? "⚠️" : (card.configured ? "🌤️" : "📅")
             headline: card.unreachable ? "Can't reach your calendar"
                       : (card.configured ? (card.loaded ? (card.events.length ? "Nothing else today" : "Nothing scheduled today") : "Loading calendar…") : "No calendars yet")
             detail: card.unreachable ? card.errorText
