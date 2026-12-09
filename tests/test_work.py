@@ -254,3 +254,16 @@ def test_create_key(tmp_path, monkeypatch):
     assert oct((tmp_path / "feed_key").stat().st_mode & 0o777) == "0o600"
     assert wf.create_key() == pub          # not replaced unless asked
     assert wf.create_key(replace=True) != pub
+
+
+def test_git_ignores_personal_git_config(monkeypatch):
+    """URL rewrites or credential helpers from the user's git setup must never touch the feed."""
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "url.https://example.invalid/.insteadof")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "git@github.com:")
+    monkeypatch.setenv("GIT_ASKPASS", "/bin/echo")
+    env = wf._git_env()
+    assert not any(k.startswith("GIT_CONFIG_KEY_") for k in env)
+    assert "GIT_CONFIG_COUNT" not in env and "GIT_ASKPASS" not in env
+    assert env["GIT_CONFIG_GLOBAL"] == os.devnull and env["GIT_CONFIG_NOSYSTEM"] == "1"
+    assert "IdentitiesOnly=yes" in env["GIT_SSH_COMMAND"]

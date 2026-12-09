@@ -472,6 +472,10 @@ class Backend(QObject):
         data, ts = cache.read("weather")
         if data and data.get("_query") == s["location"] and s["location"]:
             self._weather, self._status["weather"]["updated"] = data, ts
+        self._load_work_cache()
+
+    def _load_work_cache(self):
+        s = self._settings
         if s["feed_url"]:
             body, ts = cache.read_bytes(f"work_{cache.key_for(s['feed_url'] + '|' + s['feed_path'])}.json")
             if body:
@@ -494,6 +498,10 @@ class Backend(QObject):
             self._display_pool.submit(self._apply_rotation)
         if not self._settings["calendars"]:
             self._events = []
+        if (old["feed_url"], old["feed_path"]) != (self._settings["feed_url"], self._settings["feed_path"]):
+            self._feed = None
+            self._status["work"] = {"ok": None, "updated": None, "error": ""}
+            self._load_work_cache()
         self._rebuild_views()
         self._check_night()
         self.refresh_all()

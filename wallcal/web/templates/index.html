@@ -62,6 +62,9 @@
   .toast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:var(--ink); color:#fff;
            padding:10px 18px; border-radius:999px; font-weight:600; opacity:0; transition:opacity .3s; pointer-events:none; }
   .toast.show { opacity:1; }
+  .peach { background: #FDE7DC; } .mint { background: #DDF1E6; }
+  .keybox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; min-height: 84px; word-break: break-all; }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
 </style>
 </head>
 <body>
@@ -135,6 +138,12 @@
   <!-- SCREEN -->
   <section class="lav">
     <h2>🖥️ Screen</h2>
+    <label>Screen mode</label>
+    <label class="radio"><input type="radio" name="screen_mode" value="family"> 🏡 Family: calendar, photos, shopping list</label>
+    <label class="radio"><input type="radio" name="screen_mode" value="work"> 💼 Work: bids due, To Do, today's meetings, replies &amp; addenda</label>
+    <p class="hint">Work mode needs the <b>Work feed</b> below. Photos and the shopping list are hidden in Work mode
+      (they're kept, not deleted). Night mode works the same in both.</p>
+
     <label>How is the monitor standing?</label>
     <label class="radio"><input type="radio" name="rotation" value="none"> Wide (landscape), no rotation</label>
     <label class="radio"><input type="radio" name="rotation" value="clockwise"> Tall (portrait), picture turned clockwise ↻</label>
@@ -147,6 +156,65 @@
       <div><label for="night_start">Off at</label><input id="night_start" type="time"></div>
       <div><label for="night_end">On at</label><input id="night_end" type="time"></div>
     </div>
+  </section>
+
+  <!-- WORK FEED -->
+  <section class="peach" id="workSection">
+    <h2>💼 Work feed</h2>
+    <p class="hint" style="margin-top:0">Work mode reads one file, <code>work-feed.json</code>, from a <b>private</b> GitHub
+      repository that something else (for example a scheduled job on your work computer) keeps up to date.
+      The calendar only <b>reads</b> it, with a read-only key. It never signs in to Microsoft or your work account.</p>
+    <label for="feed_url">Feed repo (SSH address)</label>
+    <input id="feed_url" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="git@github.com:OWNER/REPO.git">
+    <label for="feed_path">File in the repo</label>
+    <input id="feed_path" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="work-feed.json">
+
+    <label>Read-only key</label>
+    <div id="keyNone">
+      <p class="hint" style="margin-top:0">The calendar needs its own key to read the private repo.</p>
+      <button class="btn small" id="keyCreate" type="button">🔑 Create key</button>
+    </div>
+    <div id="keyHave" style="display:none">
+      <textarea id="feed_key" class="keybox" readonly></textarea>
+      <div class="btnrow">
+        <button class="btn small" id="keyCopy" type="button">📋 Copy</button>
+        <button class="btn light small" id="keyReplace" type="button">Make a new key</button>
+      </div>
+      <ol class="hint" style="padding-left:20px">
+        <li>On GitHub, open the feed repo › <b>Settings</b> › <b>Deploy keys</b> › <b>Add deploy key</b>.</li>
+        <li>Title: <code>WallCal (read-only)</code>. Paste the key above into <b>Key</b>.</li>
+        <li>Leave <b>“Allow write access” UNCHECKED</b>. The calendar never needs to change anything.</li>
+        <li>Click <b>Add key</b>, then <b>Save settings</b> here and tap <b>Test connection</b>.</li>
+      </ol>
+    </div>
+    <div class="btnrow"><button class="btn light small" id="feedTest" type="button">🔌 Test connection</button></div>
+    <div class="msg" id="feedMsg" style="white-space:pre-wrap"></div>
+    <details>
+      <summary>What goes in work-feed.json?</summary>
+      <p class="hint" style="color:var(--ink)">Bids (project, GC, due date, addenda), To Do tasks and flagged emails,
+        today's meetings, replies needed, new addenda and quotes. The format is in <code>docs/work-feed.md</code>
+        in the WallCal project on GitHub. The screen checks for a new version every 5 minutes.</p>
+    </details>
+  </section>
+
+  <!-- PIN -->
+  <section class="mint">
+    <h2>🔒 Phone page PIN</h2>
+    <p class="hint" style="margin-top:0" id="pinState">Off: anyone on this Wi-Fi can open this page.</p>
+    <p class="hint" id="pinAdvice" style="display:none"><b>Recommended in Work mode</b>, since an office network is shared.</p>
+    <div id="pinCurrentRow" style="display:none">
+      <label for="pin_current">Current PIN</label>
+      <input id="pin_current" type="password" inputmode="numeric" autocomplete="current-password">
+    </div>
+    <label for="pin_new" id="pinNewLabel">New PIN (4–12 digits)</label>
+    <input id="pin_new" type="password" inputmode="numeric" autocomplete="new-password">
+    <div class="btnrow">
+      <button class="btn small" id="pinSet" type="button">Set PIN</button>
+      <button class="btn danger small" id="pinRemove" type="button" style="display:none">Remove PIN</button>
+    </div>
+    <div class="msg" id="pinMsg"></div>
+    <p class="hint">Forgot it? On the Pi run <code>~/wallcal/.venv/bin/python -m wallcal.web.server --clear-pin</code></p>
   </section>
 
   <!-- UPDATES -->
@@ -185,7 +253,14 @@
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const PALETTE = ["#4A90E2", "#9B6DD6", "#E2679A", "#E0A325", "#3BAA7A", "#E5734A", "#4FB3BF", "#7A8699"];
-let tokenSet = false;
+let tokenSet = false, pinSet = false;
+
+// A PIN was set (maybe from another phone): go to the PIN page.
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (r.status === 401) { location.href = "/login"; throw new Error("PIN needed"); }
+  return r;
+}
 
 function toast(text) {
   const t = $("toast"); t.textContent = text; t.classList.add("show");
@@ -226,6 +301,9 @@ function collect() {
     night_start: $("night_start").value || "00:00",
     night_end: $("night_end").value || "06:00",
     auto_update: $("auto_update").checked,
+    screen_mode: (document.querySelector("input[name=screen_mode]:checked") || {}).value || "family",
+    feed_url: $("feed_url").value.trim(),
+    feed_path: $("feed_path").value.trim() || "work-feed.json",
   };
 }
 
@@ -245,10 +323,67 @@ function fill(s) {
   $("night_start").value = s.night_start;
   $("night_end").value = s.night_end;
   $("auto_update").checked = s.auto_update;
+  document.querySelectorAll("input[name=screen_mode]").forEach(r => r.checked = r.value === s.screen_mode);
+  $("feed_url").value = s.feed_url;
+  $("feed_path").value = s.feed_path;
+  showKey(s.feed_key);
+  showPin(s.pin_set, s.screen_mode);
+}
+
+function showKey(key) {
+  $("keyNone").style.display = key ? "none" : "";
+  $("keyHave").style.display = key ? "" : "none";
+  $("feed_key").value = key || "";
+}
+
+function showPin(set, mode) {
+  pinSet = set;
+  $("pinState").textContent = set ? "On: this page asks for the PIN (phones stay signed in for 90 days)."
+                                  : "Off: anyone on this Wi-Fi can open this page.";
+  $("pinAdvice").style.display = !set && mode === "work" ? "" : "none";
+  $("pinCurrentRow").style.display = set ? "" : "none";
+  $("pinRemove").style.display = set ? "" : "none";
+  $("pinSet").textContent = set ? "Change PIN" : "Set PIN";
+  $("pin_current").value = ""; $("pin_new").value = "";
+}
+
+async function createKey(replace) {
+  if (replace && !confirm("Make a new key? The old one stops working, so you'll need to add the new one to GitHub.")) return;
+  const j = await (await api("/api/feed/key", { method: "POST", headers: {"Content-Type": "application/json"},
+                                                body: JSON.stringify({replace}) })).json();
+  if (j.ok) { showKey(j.public_key); toast("Key ready ✓"); } else setMsg($("feedMsg"), {ok: false, message: j.error});
+}
+
+async function copyKey() {
+  const t = $("feed_key");
+  try { await navigator.clipboard.writeText(t.value); }
+  catch (e) { t.focus(); t.select(); t.setSelectionRange(0, 99999); document.execCommand("copy"); }
+  toast("Copied ✓");
+}
+
+async function testFeed() {
+  const btn = $("feedTest"); btn.disabled = true; setMsg($("feedMsg"), {ok: true, message: "Testing…"});
+  try {
+    const j = await (await api("/api/feed/test", { method: "POST", headers: {"Content-Type": "application/json"},
+                                                   body: JSON.stringify({feed_url: $("feed_url").value.trim()}) })).json();
+    setMsg($("feedMsg"), j);
+  } catch (e) { setMsg($("feedMsg"), {ok: false, message: "Couldn't reach the Pi."}); }
+  btn.disabled = false;
+}
+
+async function pinAction(remove) {
+  if (remove && !confirm("Remove the PIN? Anyone on this Wi-Fi will be able to open this page.")) return;
+  const body = {current: $("pin_current").value, new: $("pin_new").value, remove};
+  const r = await api("/api/pin", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (j.ok) {
+    const mode = (document.querySelector("input[name=screen_mode]:checked") || {}).value;
+    showPin(j.pin_set, mode); setMsg($("pinMsg"), null); toast(j.pin_set ? "PIN saved ✓" : "PIN removed");
+  } else setMsg($("pinMsg"), {ok: false, message: j.error});
 }
 
 async function load() {
-  const r = await fetch("/api/settings"); fill(await r.json());
+  const r = await api("/api/settings"); fill(await r.json());
   loadPhotos(); loadStatus();
 }
 
@@ -261,27 +396,30 @@ function setMsg(el, res) {
 async function save() {
   const btn = $("saveBtn"); btn.disabled = true; btn.textContent = "Saving…";
   try {
-    const r = await fetch("/api/settings", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(collect()) });
+    const r = await api("/api/settings", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(collect()) });
+    if (r.status === 400) { const j = await r.json(); toast("Not saved"); setMsg($("feedMsg"), {ok: false, message: j.error});
+                            btn.disabled = false; btn.textContent = "Save settings"; return; }
     if (!r.ok) throw new Error("save failed");
     const data = await r.json(); fill(data.settings);
     toast("Saved ✓");
     btn.textContent = "Checking connections…";
-    const c = await (await fetch("/api/check", { method: "POST" })).json();
+    const c = await (await api("/api/check", { method: "POST" })).json();
     document.querySelectorAll("#calList .cal").forEach((el, i) => setMsg(el.querySelector(".c-msg"), c.calendars[i]));
     setMsg($("todoistMsg"), c.todoist); setMsg($("weatherMsg"), c.weather);
+    if (c.feed) setMsg($("feedMsg"), c.feed);
   } catch (e) { toast("Couldn't save. Is the Pi on?"); }
   btn.disabled = false; btn.textContent = "Save settings";
 }
 
 async function loadPhotos() {
-  const list = await (await fetch("/api/photos")).json();
+  const list = await (await api("/api/photos")).json();
   const grid = $("photoGrid"); grid.innerHTML = "";
   list.forEach(p => {
     const d = document.createElement("div"); d.className = "thumb";
     d.innerHTML = `<img loading="lazy" src="/thumbs/${p.name}" alt=""><button type="button" aria-label="Delete">✕</button>`;
     d.querySelector("button").onclick = async () => {
       if (!confirm("Delete this photo from the wall calendar?")) return;
-      await fetch("/api/photos/" + p.name, { method: "DELETE" }); loadPhotos();
+      await api("/api/photos/" + p.name, { method: "DELETE" }); loadPhotos();
     };
     grid.appendChild(d);
   });
@@ -297,7 +435,7 @@ $("photoInput").addEventListener("change", async (ev) => {
     fillBar.style.width = (100 * i / files.length) + "%";
     const fd = new FormData(); fd.append("photos", files[i], files[i].name);
     try {
-      const r = await fetch("/api/photos", { method: "POST", body: fd });
+      const r = await api("/api/photos", { method: "POST", body: fd });
       const j = await r.json(); if (r.ok && j.ok) ok++; else bad++;
     } catch (e) { bad++; }
   }
@@ -317,7 +455,7 @@ function ago(ts) {
 
 async function loadStatus() {
   try {
-    const s = await (await fetch("/api/status")).json();
+    const s = await (await api("/api/status")).json();
     const src = s.sources || {};
     const line = (label, value, cls) => `<div class="status-line"><span>${esc(label)}</span><span class="${cls || ""}">${esc(value)}</span></div>`;
     const srcLine = (label, k) => {
@@ -328,6 +466,8 @@ async function loadStatus() {
     let html = line("Screen app", s.screen_running ? "Running" : "Not running", s.screen_running ? "ok" : "bad");
     html += line("Address", s.ip ? `http://${s.ip}:${location.port || 80}` : "—");
     html += srcLine("Calendar", "calendar") + srcLine("Shopping list", "shopping") + srcLine("Weather", "weather");
+    html += line("Screen mode", s.screen_mode === "work" ? "Work" : "Family");
+    if (s.feed_configured || s.screen_mode === "work") html += srcLine("Work feed", "work");
     html += line("Photos", s.photos ?? "—");
     html += line("Night mode method", s.night_method_label || "Not used yet (shows after the first night)");
     if (s.rotation) html += line("Rotation", s.rotation);
@@ -344,6 +484,12 @@ async function loadStatus() {
 }
 
 $("addCal").onclick = () => addCalRow({});
+$("keyCreate").onclick = () => createKey(false);
+$("keyReplace").onclick = () => createKey(true);
+$("keyCopy").onclick = copyKey;
+$("feedTest").onclick = testFeed;
+$("pinSet").onclick = () => pinAction(false);
+$("pinRemove").onclick = () => pinAction(true);
 $("saveBtn").onclick = save;
 setInterval(loadStatus, 15000);
 load();

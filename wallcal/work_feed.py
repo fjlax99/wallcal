@@ -72,6 +72,15 @@ def _git_env():
         f"-o ConnectTimeout=20"
     )
     env["GIT_TERMINAL_PROMPT"] = "0"
+    # The clone is the app's own: ignore personal/system git settings (URL rewrites, credential
+    # helpers, hooks) so only the read-only deploy key is ever used.
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    for k in list(env):
+        if k.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")) or k in (
+                "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_ASKPASS", "SSH_ASKPASS", "GIT_DIR",
+                "GIT_WORK_TREE"):
+            del env[k]
     return env
 
 
