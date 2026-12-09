@@ -2,3 +2,18 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Never commit secrets or personal data
+feed_key
+feed_key.pub
+*_key
+*.pem
+id_rsa*
+id_ed25519*
+known_hosts
+*known_hosts
+settings.json
+.env
+.env.*
+/work-feed.json
+/data/
