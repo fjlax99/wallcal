@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Update WallCal to the latest version now: ~/wallcal/update.sh
-# Your settings and photos are kept (they live in ~/.config/wallcal and ~/.local/share/wallcal).
+# Your settings are kept (they live in ~/.config/wallcal and ~/.local/share/wallcal).
 # (Nightly automatic updates do the same thing, with extra safety checks: scripts/auto-update.sh)
 
 main() {   # wrapped in a function so the pull below can't change this script mid-run

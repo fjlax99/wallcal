@@ -11,19 +11,17 @@ from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
 
-from . import (cache, calendar_source, paths, settings as settings_mod, todoist_source, weather_source,
-               work_feed, work_view)
+from . import cache, calendar_source, paths, settings as settings_mod, weather_source, work_feed, work_view
 from .display_control import METHOD_LABELS, DisplayControl
 from .netinfo import local_ip
 
 log = logging.getLogger(__name__)
 
 CALENDAR_EVERY_S = 120
-TODOIST_EVERY_S = 120
 WEATHER_EVERY_S = 30 * 60
 WORK_EVERY_S = 5 * 60
-STALE_AFTER = {"calendar": 10 * 60, "shopping": 10 * 60, "weather": 90 * 60, "work": 20 * 60}
-SOURCES = ("calendar", "shopping", "weather", "work")
+STALE_AFTER = {"calendar": 10 * 60, "weather": 90 * 60, "work": 20 * 60}
+SOURCES = ("calendar", "weather", "work")
 
 
 def _hm(s):
@@ -42,10 +40,7 @@ def in_night(now: datetime, start: str, end: str) -> bool:
 
 class Backend(QObject):
     clockChanged = Signal()
-    calendarChanged = Signal()
-    shoppingChanged = Signal()
     weatherChanged = Signal()
-    photosChanged = Signal()
     setupChanged = Signal()
     nightChanged = Signal()
     shiftChanged = Signal()
@@ -72,16 +67,10 @@ class Backend(QObject):
         self._date = ""
         self._events = []
         self._status = {k: {"ok": None, "updated": None, "error": ""} for k in SOURCES}
-        self._calendar_json = "{}"
-        self._shopping_json = "{}"
         self._weather_json = "{}"
-        self._shopping = None
         self._weather = None
         self._feed = None            # parsed work feed
         self._work_json = "{}"
-        self._mode_override = None   # --demo work
-        self._photos = []
-        self._photo_order = []
         self._ip = None
         self._qr_version = 0
         self._night = False
@@ -96,24 +85,21 @@ class Backend(QObject):
 
         if demo:
             from . import demo as demo_data
-            demo_data.load_into(self, demo if isinstance(demo, str) else "family")
+            demo_data.load_into(self)
         else:
             self._load_caches()
 
         self._tick_clock()
         self._rebuild_views()
-        self._scan_photos()
         self._check_network()
 
         self._timers = []
         self._every(1000, self._tick_clock)
         self._every(60_000, self._minute_tick)
         self._every(2000, self._check_settings_file)
-        self._every(3000, self._scan_photos)
         self._every(4 * 60_000, self._shift_layout)
         if not demo:
             self._every(CALENDAR_EVERY_S * 1000, lambda: self._start("calendar"))
-            self._every(TODOIST_EVERY_S * 1000, lambda: self._start("shopping"))
             self._every(WEATHER_EVERY_S * 1000, lambda: self._start("weather"))
             self._every(WORK_EVERY_S * 1000, lambda: self._start("work"))
             self._every(20_000, self._check_night)
@@ -156,37 +142,17 @@ class Backend(QObject):
     def dateText(self):
         return self._date
 
-    @Property(str, notify=calendarChanged)
-    def calendarJson(self):
-        return self._calendar_json
-
-    @Property(str, notify=shoppingChanged)
-    def shoppingJson(self):
-        return self._shopping_json
-
     @Property(str, notify=weatherChanged)
     def weatherJson(self):
         return self._weather_json
-
-    @Property(int, notify=photosChanged)
-    def photoCount(self):
-        return len(self._photos)
-
-    @Property(str, notify=settingsChanged)
-    def screenMode(self):
-        return self._mode_override or self._settings["screen_mode"]
 
     @Property(str, notify=workChanged)
     def workJson(self):
         return self._work_json
 
-    @Property(int, notify=settingsChanged)
-    def photoSeconds(self):
-        return self._settings["photo_seconds"]
-
     @Property(bool, notify=setupChanged)
     def setupNeeded(self):
-        return not self._demo and not self._photos and not settings_mod.is_configured(self._settings)
+        return not self._demo and not settings_mod.is_configured(self._settings)
 
     @Property(str, notify=setupChanged)
     def setupUrl(self):
@@ -213,17 +179,6 @@ class Backend(QObject):
     @Property(int, notify=shiftChanged)
     def shiftY(self):
         return self._shift[1]
-
-    @Slot(result=str)
-    def nextPhoto(self):
-        if not self._photos:
-            return ""
-        if not self._photo_order:
-            order = list(self._photos)
-            random.shuffle(order)
-            self._photo_order = order
-        name = self._photo_order.pop()
-        return QUrl.fromLocalFile(str(paths.PHOTOS_DIR / name)).toString()
 
     # ------------------------------------------------------------------ clock & views
     def _tick_clock(self):
@@ -267,21 +222,6 @@ class Backend(QObject):
 
     def _rebuild_views(self):
         now = self._now()
-        view = calendar_source.build_view(self._events, now)
-        note, stale = self._updated_note("calendar")
-        view.update({"updated": note, "stale": stale,
-                     "loaded": self._status["calendar"]["updated"] is not None or self._demo,
-                     "configured": bool(self._settings["calendars"]) or self._demo,
-                     "error": self._status["calendar"]["error"]})
-        self._set("_calendar_json", json.dumps(view), self.calendarChanged)
-
-        note, stale = self._updated_note("shopping")
-        shop = {"items": (self._shopping or {}).get("items", []),
-                "configured": bool(self._settings["todoist_token"]) or self._demo,
-                "loaded": self._shopping is not None,
-                "updated": note, "stale": stale, "error": self._status["shopping"]["error"]}
-        self._set("_shopping_json", json.dumps(shop), self.shoppingChanged)
-
         note, stale = self._updated_note("weather")
         w = dict(self._weather or {})
         w.update({"configured": bool(self._settings["location"]) or self._demo,
@@ -365,21 +305,6 @@ class Backend(QObject):
             events.extend(evs)
         return {"events": events, "updated": oldest_ok, "error": "; ".join(errors), "failed": bool(errors)}
 
-    def _job_shopping(self, s):
-        if not s["todoist_token"]:
-            return {"payload": None, "error": ""}
-        try:
-            data = todoist_source.fetch_shopping(s["todoist_token"], s["todoist_project"])
-            data["_project_key"] = s["todoist_project"]
-            ts = cache.write("shopping", data)
-            return {"payload": data, "updated": ts, "error": ""}
-        except Exception as e:
-            log.warning("todoist failed: %s", e)
-            data, ts = cache.read("shopping")
-            if data and data.get("_project_key") != s["todoist_project"]:
-                data, ts = None, None
-            return {"payload": data, "updated": ts, "error": _friendly(e), "failed": True}
-
     def _job_weather(self, s):
         loc = s["location"]
         if not loc:
@@ -438,9 +363,6 @@ class Backend(QObject):
             if "events" in result:
                 self._events = result["events"]
                 st["updated"] = result.get("updated")
-        elif name == "shopping":
-            self._shopping = result.get("payload")
-            st["updated"] = result.get("updated")
         elif name == "weather":
             self._weather = result.get("payload")
             st["updated"] = result.get("updated")
@@ -466,9 +388,6 @@ class Backend(QObject):
             except Exception:
                 log.exception("cached calendar unreadable")
         self._status["calendar"]["updated"] = oldest
-        data, ts = cache.read("shopping")
-        if data and data.get("_project_key") == s["todoist_project"] and s["todoist_token"]:
-            self._shopping, self._status["shopping"]["updated"] = data, ts
         data, ts = cache.read("weather")
         if data and data.get("_query") == s["location"] and s["location"]:
             self._weather, self._status["weather"]["updated"] = data, ts
@@ -482,7 +401,7 @@ class Backend(QObject):
                 self._set_feed_text(body.decode("utf-8"))
                 self._status["work"]["updated"] = ts
 
-    # ------------------------------------------------------------------ settings & photos
+    # ------------------------------------------------------------------ settings
     def _check_settings_file(self):
         m = self._mtime()
         if m == self._settings_mtime:
@@ -505,20 +424,6 @@ class Backend(QObject):
         self._rebuild_views()
         self._check_night()
         self.refresh_all()
-
-    def _scan_photos(self):
-        try:
-            names = sorted(p.name for p in os.scandir(paths.PHOTOS_DIR)
-                           if p.is_file() and p.name.endswith(".jpg") and not p.name.startswith("."))
-        except FileNotFoundError:
-            names = []
-        if names != self._photos:
-            added = set(names) - set(self._photos)
-            self._photos = names
-            keep = [n for n in self._photo_order if n in set(names)]
-            self._photo_order = keep + list(added)  # new uploads show up next
-            self.photosChanged.emit()
-            self.setupChanged.emit()
 
     def _check_network(self):
         ip = None if self._demo else local_ip()
@@ -598,7 +503,6 @@ class Backend(QObject):
             "night_method": self._night_method,
             "night_method_label": METHOD_LABELS.get(self._night_method or "", ""),
             "sources": self._status,
-            "photos": len(self._photos),
         }
         try:
             paths.ensure_dirs()

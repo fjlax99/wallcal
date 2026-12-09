@@ -7,23 +7,19 @@ import threading
 
 from . import paths
 
-PALETTE = ["#4A90E2", "#9B6DD6", "#E2679A", "#E0A325", "#3BAA7A", "#E5734A", "#4FB3BF", "#7A8699"]
+PALETTE = ["#8FA3BC", "#8FA89A", "#A99BB8", "#B8A27E", "#B58F8F", "#8AA7AD", "#9A9A9A"]
 
 DEFAULTS = {
-    # [{"name": "Family", "url": "https://calendar.google.com/...basic.ics",
-    #   "color": "#4A90E2", "countdowns": false}]
+    # optional extra calendars for the Today card (any .ics link, e.g. a published Outlook calendar)
+    # [{"name": "Office", "url": "https://.../calendar.ics", "color": "#8FA3BC"}]
     "calendars": [],
-    "todoist_token": "",
-    "todoist_project": "Shopping List",
     "rotation": "none",               # none (landscape) | clockwise | counterclockwise
     "location": "",                   # ZIP code or "City, ST"
-    "photo_seconds": 30,
     "night_enabled": True,
     "night_start": "00:00",
     "night_end": "06:00",
     "timezone": "America/New_York",
     "auto_update": True,              # nightly update check (scripts/auto-update.sh)
-    "screen_mode": "family",          # family | work
     "feed_url": "",                   # work feed repo, SSH address (git@github.com:OWNER/REPO.git)
     "feed_path": "work-feed.json",    # file inside that repo
     "pin_hash": "",                   # phone page PIN (hashed); empty = no PIN
@@ -78,23 +74,14 @@ def normalize(data):
             "name": str(c.get("name", "")).strip()[:60],
             "url": url,
             "color": color,
-            "countdowns": bool(c.get("countdowns", False)),
         })
     out["calendars"] = cals
 
-    out["todoist_token"] = str(out.get("todoist_token") or "").strip()
-    out["todoist_project"] = str(out.get("todoist_project") or "").strip() or DEFAULTS["todoist_project"]
     if out.get("rotation") not in ("clockwise", "counterclockwise", "none"):
         out["rotation"] = DEFAULTS["rotation"]
     out["location"] = str(out.get("location") or "").strip()[:100]
-    try:
-        out["photo_seconds"] = max(5, min(3600, int(out.get("photo_seconds"))))
-    except (TypeError, ValueError):
-        out["photo_seconds"] = DEFAULTS["photo_seconds"]
     out["night_enabled"] = bool(out.get("night_enabled"))
     out["auto_update"] = bool(out.get("auto_update"))
-    if out.get("screen_mode") not in ("family", "work"):
-        out["screen_mode"] = "family"
     out["feed_url"] = str(out.get("feed_url") or "").strip()[:300]
     out["feed_path"] = str(out.get("feed_path") or "").strip().lstrip("/")[:200] or DEFAULTS["feed_path"]
     out["pin_hash"] = str(out.get("pin_hash") or "")
@@ -109,5 +96,4 @@ def normalize(data):
 def is_configured(s):
     """True once the user has saved settings from the phone page at least once
     (or entered a data source). Until then the screen shows the setup QR code."""
-    return bool(s["calendars"] or s["todoist_token"] or s["location"]
-                or paths.SETTINGS_FILE.exists())
+    return bool(s["feed_url"] or s["calendars"] or s["location"] or paths.SETTINGS_FILE.exists())

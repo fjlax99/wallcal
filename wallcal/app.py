@@ -32,15 +32,15 @@ def pick_font():
 
 def main():
     ap = argparse.ArgumentParser(description="WallCal wall calendar screen")
-    ap.add_argument("--demo", nargs="?", const="family", choices=("family", "work"),
-                    help="show sample data (family layout, or `--demo work`)")
+    # `--demo work` is accepted too (same thing)
+    ap.add_argument("--demo", nargs="?", const="work", choices=("work",), help="show made-up sample data")
     ap.add_argument("--windowed", metavar="WxH", help="run in a window instead of fullscreen")
     ap.add_argument("--screenshot", metavar="FILE", help="save a screenshot after a few seconds and quit")
     ap.add_argument("--selftest", action="store_true",
                     help="load the screen layout with sample data and exit 0 if it works (used by auto-update)")
     args = ap.parse_args()
     if args.selftest:
-        args.demo = args.demo or "family"
+        args.demo = "work"
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     paths.ensure_dirs()
@@ -77,7 +77,7 @@ def main():
     window = engine.rootObjects()[0]
 
     if args.selftest:
-        # Let bindings, timers and the first photo/clock ticks run, then judge.
+        # Let bindings, timers and the first clock ticks run, then judge.
         def finish():
             for w_ in qml_warnings:
                 logging.error("QML: %s", w_)

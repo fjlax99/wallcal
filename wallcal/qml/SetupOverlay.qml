@@ -1,6 +1,6 @@
 import QtQuick
 
-// First-run screen: shown until a calendar or Todoist token is saved.
+// First-run screen: shown until settings are saved from the phone page.
 Rectangle {
     id: overlay
     property real s: 1
@@ -21,7 +21,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: "Let's set up your calendar"
+            text: "Let's set up your wall display"
             font.pixelSize: 64 * overlay.s
             font.weight: Font.Bold
             color: "#2E2A36"

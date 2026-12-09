@@ -1,6 +1,6 @@
 import QtQuick
 
-// Work mode: bids due, soonest first, with a live countdown.
+// bids due, soonest first, with a live countdown.
 // Red = due within 48 hours, amber = within 7 days.
 Card {
     id: card

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Work mode: To Do tasks grouped by list; flagged emails are their own group.
+// To Do tasks grouped by list; flagged emails are their own group.
 // Overdue = red, high importance = ★.
 Card {
     id: card

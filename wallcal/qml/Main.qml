@@ -12,20 +12,16 @@ Window {
 
     readonly property color pageColor: "#FBF7F2"
     readonly property color ink: "#2E2A36"
-    // Two layouts: portrait (designed at 1080x1920) and landscape (1920x1080).
-    // Which one is used follows the screen shape, i.e. the rotation setting.
+    // Designed for a wide 1920x1080 screen. If the monitor is turned tall (rotation setting),
+    // the same cards stack in a 1080x1920 portrait arrangement.
     property bool landscape: width > height
     property real s: landscape ? Math.min(width / 1920, height / 1080)
                                : Math.min(width / 1080, height / 1920)
     property real m: 28 * s
     property real gap: 20 * s
 
-    property var cal: JSON.parse(backend.calendarJson)
-    property var shop: JSON.parse(backend.shoppingJson)
     property var wx: JSON.parse(backend.weatherJson)
     property var wk: JSON.parse(backend.workJson)
-    // Screen mode (phone page): "family" = calendar/photos/shopping, "work" = bids/to-do/inbox
-    property bool work: backend.screenMode === "work"
 
     function saveScreenshot(path) {
         contentItem.grabToImage(function(result) { result.saveToFile(path); Qt.quit(); });
@@ -47,37 +43,27 @@ Window {
         Behavior on y { NumberAnimation { duration: 3000; easing.type: Easing.InOutSine } }
 
         readonly property real innerW: width - 2 * root.m
-        readonly property real innerH: height - 2 * root.m
 
-        // ---------------- portrait sizes (1080x1920) ----------------
-        readonly property real pHeaderH: 160 * root.s
-        readonly property real pCountH: 100 * root.s
-        readonly property real pRow1H: 590 * root.s          // month + photos
-        readonly property real pLeftW: (innerW - root.gap) * 0.56
-
-        // ---------------- landscape sizes (1920x1080) ----------------
-        readonly property real lHeaderH: 150 * root.s
-        readonly property real lClockW: 540 * root.s
-        readonly property real lWeatherW: 420 * root.s
-        readonly property real lTodayW: 520 * root.s
-        readonly property real lTodayH: 440 * root.s         // Today on top, photos below
-        readonly property real lMiddleW: 760 * root.s        // month over shopping list
-        readonly property real lMonthH: 460 * root.s
-        readonly property real lBodyY: root.m + lHeaderH + root.gap
-        readonly property real lBodyH: height - lBodyY - root.m
-
-        // ---------------- work mode sizes ----------------
-        readonly property real wBidsW: 740 * root.s
-        readonly property real wMiddleW: 540 * root.s
-        readonly property real wTodayH: 400 * root.s
+        // ---------------- sizes, in pixels on a 1920x1080 screen ----------------
+        readonly property real headerH: (root.landscape ? 150 : 160) * root.s
+        readonly property real clockW: 540 * root.s
+        readonly property real weatherW: 420 * root.s
+        readonly property real bidsW: 740 * root.s       // left column
+        readonly property real middleW: 540 * root.s     // Today over Replies & addenda
+        readonly property real todayH: 400 * root.s
+        // portrait (1080x1920)
+        readonly property real pSummaryH: 100 * root.s
+        readonly property real pBidsH: 720 * root.s
+        readonly property real pTodayH: 500 * root.s
+        readonly property real pLeftW: (innerW - root.gap) * 0.52
 
         // ---- clock & date ----
         Item {
             id: clockArea
             x: root.m
             y: root.m
-            width: root.landscape ? page.lClockW : page.innerW - page.lWeatherW - root.gap
-            height: root.landscape ? page.lHeaderH : page.pHeaderH
+            width: root.landscape ? page.clockW : page.innerW - page.weatherW - root.gap
+            height: page.headerH
 
             Row {
                 y: -10 * root.s
@@ -112,18 +98,17 @@ Window {
         WeatherCard {
             id: weather
             s: root.s
-            color: root.work ? "#E6EBEE" : "#D8F0F5"
             w: root.wx
+            color: "#E6EBEE"
             x: root.m + page.innerW - width
             y: root.m
-            width: page.lWeatherW
-            height: root.landscape ? page.lHeaderH : page.pHeaderH
+            width: page.weatherW
+            height: page.headerH
         }
 
-        // Work mode: feed freshness in the header's middle
+        // ---- summary / feed freshness ----
         Rectangle {
             id: feedPill
-            visible: root.work
             readonly property bool warn: !!root.wk.feed_note || !!root.wk.stale
             readonly property string summary: {
                 var hot = 0, late = 0, b = root.wk.bids || [], t = root.wk.tasks || [];
@@ -137,7 +122,7 @@ Window {
             x: root.landscape ? clockArea.x + clockArea.width + root.gap : root.m
             y: root.landscape ? root.m : clockArea.y + clockArea.height + root.gap
             width: root.landscape ? weather.x - root.gap - x : page.innerW
-            height: root.landscape ? page.lHeaderH : page.pCountH
+            height: root.landscape ? page.headerH : page.pSummaryH
             radius: 34 * root.s
             color: warn ? "#F1E2E2" : "#ECEAEF"
             Column {
@@ -166,94 +151,11 @@ Window {
             }
         }
 
-        CountdownCard {
-            id: countdowns
-            visible: !root.work
-            s: root.s
-            items: root.cal.countdowns || []
-            x: root.landscape ? clockArea.x + clockArea.width + root.gap : root.m
-            y: root.landscape ? root.m : clockArea.y + clockArea.height + root.gap
-            width: root.landscape ? weather.x - root.gap - x : page.innerW
-            height: root.landscape ? page.lHeaderH : page.pCountH
-        }
-
-        TodayCard {
-            id: today
-            visible: !root.work
-            s: root.s
-            events: root.cal.today || []
-            upcoming: root.cal.upcoming || []
-            configured: !!root.cal.configured
-            loaded: !!root.cal.loaded
-            errorText: root.cal.error || ""
-            showUpcoming: !root.landscape
-            x: root.m
-            y: root.landscape ? page.lBodyY : month.y + month.height + root.gap
-            width: root.landscape ? page.lTodayW : page.pLeftW
-            height: root.landscape ? page.lTodayH : root.height - y - root.m
-        }
-
-        MonthCard {
-            id: month
-            visible: !root.work
-            s: root.s
-            month: root.cal.month || ({})
-            note: root.cal.updated || ""
-            noteWarn: !!root.cal.stale
-            x: root.landscape ? page.lTodayW + root.m + root.gap : root.m
-            y: root.landscape ? page.lBodyY : countdowns.y + countdowns.height + root.gap
-            width: root.landscape ? page.lMiddleW : page.pLeftW
-            height: root.landscape ? page.lMonthH : page.pRow1H
-        }
-
-        PhotoCard {
-            id: photos
-            visible: !root.work
-            s: root.s
-            pageColor: root.pageColor
-            // landscape: under Today (left); portrait: beside the month
-            x: root.landscape ? root.m : month.x + month.width + root.gap
-            y: root.landscape ? today.y + today.height + root.gap : month.y
-            width: root.landscape ? page.lTodayW : root.m + page.innerW - x
-            height: root.landscape ? page.lBodyY + page.lBodyH - y : month.height
-        }
-
-        ShoppingCard {
-            id: shopping
-            visible: !root.work
-            s: root.s
-            info: root.shop
-            // landscape: under the month; portrait: beside Today
-            x: root.landscape ? month.x : today.x + today.width + root.gap
-            y: root.landscape ? month.y + month.height + root.gap : today.y
-            width: root.landscape ? month.width : root.m + page.innerW - x
-            height: root.landscape ? page.lBodyY + page.lBodyH - y : today.height
-        }
-
-        UpcomingCard {
-            id: upcoming
-            s: root.s
-            visible: root.landscape && !root.work
-            days: root.cal.upcoming || []
-            x: month.x + month.width + root.gap
-            y: page.lBodyY
-            width: root.m + page.innerW - x
-            height: page.lBodyH
-        }
-    }
-
-    // ================= Work mode =================
-    // landscape: Bids (left, big) | Today over Replies & addenda | To Do
-    // portrait:  Bids on top, then Today / To Do side by side, Replies under Today
-    Item {
-        id: workPage
-        visible: root.work
-        x: page.x
-        y: page.y
-        width: root.width
-        height: root.height
+        // ---- cards ----
+        // landscape: Bids (left, big) | Today over Replies & addenda | To Do
+        // portrait:  Bids on top, then Today / To Do side by side, Replies under Today
         readonly property real bodyY: feedPill.y + feedPill.height + root.gap
-        readonly property real bodyH: height - bodyY - root.m
+        readonly property real bodyBottom: height - root.m
 
         BidsCard {
             id: bids
@@ -261,44 +163,43 @@ Window {
             bids: root.wk.bids || []
             info: root.wk
             x: root.m
-            y: workPage.bodyY
-            width: root.landscape ? page.wBidsW : page.innerW
-            height: root.landscape ? workPage.bodyH : 720 * root.s
+            y: page.bodyY
+            width: root.landscape ? page.bidsW : page.innerW
+            height: root.landscape ? page.bodyBottom - y : page.pBidsH
         }
         TodayCard {
-            id: workToday
+            id: today
             s: root.s
             events: root.wk.today || []
             configured: true
             loaded: !!root.wk.loaded || !!root.wk.cal_loaded
             errorText: ""
-            showUpcoming: false
             dropPastWhenFull: true
-            color: "#ECEAEF"
             rowH: 58 * root.s
+            color: "#ECEAEF"
             x: root.landscape ? bids.x + bids.width + root.gap : root.m
-            y: root.landscape ? workPage.bodyY : bids.y + bids.height + root.gap
-            width: root.landscape ? page.wMiddleW : page.pLeftW
-            height: root.landscape ? page.wTodayH : 500 * root.s
+            y: root.landscape ? page.bodyY : bids.y + bids.height + root.gap
+            width: root.landscape ? page.middleW : page.pLeftW
+            height: root.landscape ? page.todayH : page.pTodayH
         }
         InboxCard {
             id: inbox
             s: root.s
             inbox: root.wk.inbox || ({})
-            x: workToday.x
-            y: workToday.y + workToday.height + root.gap
-            width: workToday.width
-            height: workPage.bodyY + workPage.bodyH - y
+            x: today.x
+            y: today.y + today.height + root.gap
+            width: today.width
+            height: page.bodyBottom - y
         }
         TasksCard {
             id: tasks
             s: root.s
             groups: root.wk.tasks || []
             info: root.wk
-            x: workToday.x + workToday.width + root.gap
-            y: workToday.y
+            x: today.x + today.width + root.gap
+            y: today.y
             width: root.m + page.innerW - x
-            height: workPage.bodyY + workPage.bodyH - y
+            height: page.bodyBottom - y
         }
     }
 

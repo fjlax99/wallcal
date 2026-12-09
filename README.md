@@ -1,23 +1,22 @@
-# WallCal: a family wall calendar for Raspberry Pi
+# WallCal: an office wall board for Raspberry Pi
 
-A Skylight-style calendar display for a Raspberry Pi and a regular monitor. It runs as a
-full-screen app (not a web page) and starts by itself when the Pi powers on. It shows:
+A wall display for a Raspberry Pi and a regular monitor that shows your work day at a glance.
+It runs as a full-screen app (not a web page) and starts by itself when the Pi powers on.
 
-- **Today**: today's events with times, all-day events first
-- **Coming up**: the next week, day by day
-- **Month calendar**: colored dots on days with events, today highlighted
-- **Shopping list**: from Todoist (add items by voice with Alexa)
-- **Family photos**: a slideshow of photos you upload from your phone
-- **Weather**: temperature, conditions, high/low and chance of rain
-- **Countdowns**: "5 days until Mom's birthday"
+![WallCal](docs/screen-work.png)
 
-You set it up and add photos from your phone. There's no keyboard or mouse on the wall.
+| Card | What it shows |
+|---|---|
+| **Bids due** (biggest) | Open bids, soonest first, with a live countdown ("2 days 4 hrs"), the GC, location, number of addenda and status. **Red** = due within 48 hours, **gold** = within 7 days. A bid disappears 1 day after its due time. |
+| **To Do** | Tasks grouped by list. Flagged emails get their own group (✉). Overdue tasks are **red**, high-importance tasks have a ★. |
+| **Today** | Today's meetings from the work feed, plus any extra calendar you add (for example a published Outlook calendar). Duplicates are shown once. |
+| **Replies & addenda** | Emails waiting for your reply, new addenda and new quotes from the last 7 days. |
+| Top bar | Time, date, weather, and a summary ("2 bids due within 48 hrs · 3 overdue"), or a warning if the work data is out of date. |
 
-![Landscape layout](docs/screen-landscape.png)
-
-It also has a **Work mode** for an office wall: bids due with live countdowns, To Do tasks,
-today's meetings, and emails waiting for a reply ([section 10](#10-work-mode)). It updates
-itself automatically ([section 11](#11-automatic-updates)).
+The data comes from a file in a **private GitHub repository** that something on your side
+keeps up to date. **The Pi never signs in to Microsoft, Outlook, Azure or your work account.**
+You set everything up from your phone; there's no keyboard or mouse on the wall. The screen
+turns off at night, and WallCal updates itself.
 
 ---
 
@@ -26,17 +25,13 @@ itself automatically ([section 11](#11-automatic-updates)).
 1. [Parts list](#1-parts-list)
 2. [Prepare the memory card](#2-prepare-the-memory-card)
 3. [Connect the hardware](#3-connect-the-hardware)
-4. [Install the calendar](#4-install-the-calendar)
+4. [Install WallCal](#4-install-wallcal)
 5. [Set it up from your phone](#5-set-it-up-from-your-phone)
-6. [Adding photos](#6-adding-photos)
-7. [Countdowns](#7-countdowns)
-8. [Adding shopping items with Alexa](#8-adding-shopping-items-with-alexa)
-9. [Night mode](#9-night-mode)
-10. [Work mode](#10-work-mode)
-11. [Automatic updates](#11-automatic-updates)
-12. [Troubleshooting](#12-troubleshooting)
-13. [Good to know](#13-good-to-know)
-14. [For tinkerers](#14-for-tinkerers)
+6. [Night mode](#6-night-mode)
+7. [Automatic updates](#7-automatic-updates)
+8. [Troubleshooting](#8-troubleshooting)
+9. [Good to know](#9-good-to-know)
+10. [For tinkerers](#10-for-tinkerers)
 
 ---
 
@@ -54,10 +49,9 @@ Rough US prices, late 2026.
 | Monitor | **Acer SA243Y** (23.8", 1920×1080), using its own power adapter | (have it) |
 | For setup only | A computer on the same Wi-Fi, or a USB keyboard for one-time use | — |
 
-The Acer stands **wide (landscape)** on its own stand, which is the layout shown above. If
-you'd rather hang it tall (portrait), the app has a portrait layout too (see
-[Screen](#screen-and-night-mode)). You'd then need a wall mount or stand that holds the
-monitor in portrait.
+The Acer stands **wide (landscape)** on its own stand, which is the layout the board is
+designed for (shown above). If you ever hang it tall, the cards stack to fit (see
+[Screen and night mode](#screen-and-night-mode)).
 
 ---
 
@@ -74,7 +68,7 @@ You'll do this on a regular computer (Windows or Mac) with a microSD card reader
 6. When Imager offers **customisation** (it may say *Edit settings* or show customisation
    steps), fill in the following:
    - **Hostname:** `wallcal`
-   - **Username and password:** pick a username (for example `family`) and a password.
+   - **Username and password:** pick a username (for example `office`) and a password.
      **Write them down**; you'll need them once in step 4.
    - **Wi-Fi:** your home Wi-Fi name (SSID) and password, and **Wi-Fi country: US**.
    - **Locale / time zone:** `America/New_York`, keyboard layout `us`.
@@ -98,7 +92,7 @@ the Raspberry Pi desktop (a picture with a taskbar). That's expected until step 
 
 ---
 
-## 4. Install the calendar
+## 4. Install WallCal
 
 You need to type **one command** on the Pi. Pick **A** (from your computer, no keyboard on the Pi)
 or **B** (plug a keyboard into the Pi once).
@@ -126,19 +120,19 @@ PowerShell, it runs on your laptop instead of the Pi and either fails or does no
 
 **Step 2: Connect to the Pi**
 
-Type this, replacing `family` with the **username you chose in Raspberry Pi Imager**, then press Enter:
+Type this, replacing `office` with the **username you chose in Raspberry Pi Imager**, then press Enter:
 
 ```bash
-ssh family@wallcal.local
+ssh office@wallcal.local
 ```
 
 What you should see:
 
 1. The first time, a question like *"Are you sure you want to continue connecting (yes/no)?"*.
    Type `yes` and press Enter.
-2. `family@wallcal.local's password:`. Type your Pi password and press Enter.
+2. `office@wallcal.local's password:`. Type your Pi password and press Enter.
    **Nothing appears while you type**, not even dots. That's normal; just type it and press Enter.
-3. The line at the bottom changes to something like **`family@wallcal:~ $`**. Your laptop
+3. The line at the bottom changes to something like **`office@wallcal:~ $`**. Your laptop
    is now connected: anything you type runs **on the Pi**.
 
 **Step 3: Paste the install command**
@@ -155,10 +149,10 @@ Lots of text scrolls by for 10–20 minutes. Leave the window open. At the end i
 | What you see | What to do |
 |---|---|
 | `ssh : The term 'ssh' is not recognized` | Windows is missing SSH. Open **Settings › System › Optional features › View features**, search **OpenSSH Client**, install it, then reopen PowerShell. Or use option **B** below. |
-| `Could not resolve hostname wallcal.local` | Your laptop can't find the Pi by name. Use its number instead (see *Finding the Pi's address* below): `ssh family@192.168.1.57` |
+| `Could not resolve hostname wallcal.local` | Your laptop can't find the Pi by name. Use its number instead (see *Finding the Pi's address* below): `ssh office@192.168.1.57` |
 | `Connection timed out` or nothing happens for a minute | The Pi isn't reachable. Check that it's on, that both devices are on the same Wi-Fi (not a guest network), and that **SSH was turned on** in Imager. If not, use option **B**. |
 | `Permission denied, please try again` | Wrong username or password. Use the ones you set in Imager; both are case-sensitive. |
-| `curl : A parameter cannot be found that matches parameter name 'fsSL'` | You pasted the install command into PowerShell **before connecting**. Do step 2 first, wait for `family@wallcal:~ $`, then paste. |
+| `curl : A parameter cannot be found that matches parameter name 'fsSL'` | You pasted the install command into PowerShell **before connecting**. Do step 2 first, wait for `office@wallcal:~ $`, then paste. |
 | `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` | You re-flashed the card. Run `ssh-keygen -R wallcal.local` and try again. |
 
 **Finding the Pi's address**
@@ -184,7 +178,7 @@ The installer downloads everything (**10–20 minutes** the first time), then se
 - automatic start at power-on, and automatic restart if the app ever crashes
 - night mode
 
-Then it **reboots by itself**. After the reboot, the calendar fills the screen with a QR code.
+Then it **reboots by itself**. After the reboot, the screen shows a QR code.
 You can unplug the keyboard.
 
 ---
@@ -196,150 +190,10 @@ You can unplug the keyboard.
    address shown under the QR code into your phone's browser (something like
    `http://192.168.1.42:8080`).
 3. **Tip:** add the page to your home screen (Share › *Add to Home Screen* on iPhone,
-   ⋮ › *Add to Home screen* on Android) so you can find it later to add photos.
+   ⋮ › *Add to Home screen* on Android) so you can find it later.
 
 Fill in each section, then tap **Save settings** at the bottom. After saving, the page checks
 each connection and shows a ✓ or a ⚠️ message under it. The screen updates within a few seconds.
-
-### Google Calendars
-
-Each calendar needs its **secret iCal address**. You can only get this from Google Calendar
-on a computer; the phone app doesn't show it.
-
-1. On a computer, go to **calendar.google.com**.
-2. Click the ⚙️ gear (top right), then **Settings**.
-3. On the left, under **Settings for my calendars**, click the calendar you want (e.g. "Family").
-4. Click **Integrate calendar** and scroll to **Secret address in iCal format**.
-   Copy it. It's a long address ending in `.ics`.
-5. Get it to your phone (email it to yourself), then on the phone page tap
-   **＋ Add a calendar**, give it a name, pick a color, and paste the address.
-
-Repeat for each calendar you want on the wall. Each one gets its own color.
-
-> Keep these addresses private: anyone with one can see that calendar. If one ever leaks,
-> click **Reset** next to it in Google Calendar and paste the new one on the phone page.
-
-The screen checks for changes about **every 2 minutes**. Google itself can take a few minutes
-(occasionally longer) to update the secret address after you add or change an event.
-
-### Shopping list (Todoist)
-
-1. In Todoist, create a project named **Shopping List** if you don't already have one.
-2. Get your API token: in Todoist (web or desktop), go to **Settings › Integrations ›
-   Developer**, then copy the **API token**.
-3. Paste it into **Todoist API token** on the phone page. If your list has a different
-   name, change **List (project) name**.
-
-The screen shows the list's open (unchecked) items and checks for changes about every 2 minutes.
-Check items off in the Todoist app as usual; they disappear from the wall.
-
-### Weather
-
-Type your **ZIP code** (like `11215`) or **city, state** (like `Brooklyn, NY`). After you
-save, the page shows which place it found. Weather comes from Open-Meteo (free, no account)
-and refreshes every 30 minutes, in °F.
-
-### Screen and night mode
-
-- **How is the monitor standing?** **Wide (landscape)** is right for the Acer on its stand.
-  If you ever hang it tall, choose one of the **Tall (portrait)** options; the layout switches
-  to match. If a tall picture comes out upside down, choose the other Tall option.
-- **Night mode:** the screen turns off from **12:00 AM to 6:00 AM** by default. Change the
-  times or turn it off here.
-
----
-
-## 6. Adding photos
-
-On the phone page, tap **＋ Add photos from your phone**. You can pick many at once from your
-camera roll. Each photo is:
-
-- turned upright (using the phone's rotation info),
-- shrunk to about 1080 pixels on the long side,
-- saved on the Pi. Nothing goes to the cloud.
-
-The new photos join the slideshow right away. To remove one, tap ✕ on its thumbnail.
-**Seconds per photo** sets how long each stays on screen (30 seconds by default). Photos
-crossfade smoothly and are cropped to fill the frame.
-
-iPhone photos are usually converted to JPEG automatically when you upload them. If one says
-it couldn't be read, choose **Most Compatible** under *Settings › Camera › Formats* on the iPhone.
-
----
-
-## 7. Countdowns
-
-The pink strip at the top shows the next 3 countdowns, up to a year ahead, like
-**"5 days until Mom's birthday"**, and **"Today!"** on the day.
-
-There are two ways to mark an event as a countdown:
-
-1. **Add `#countdown`** anywhere in the event's **title or description** in Google Calendar.
-   For example, title it `Mom's birthday #countdown`. The tag is hidden on the wall.
-2. **Use a whole calendar:** create a Google calendar called, say, "Countdowns". Add it on the
-   phone page like any other calendar and tick **"Every event here is a countdown"**.
-
-For a yearly event like a birthday, make it repeat every year. The countdown always shows the next one.
-
----
-
-## 8. Adding shopping items with Alexa
-
-The **"Your Mom"** Alexa skill can add items to your Todoist list.
-
-1. In the **Alexa app**, go to **More › Skills & Games**, search for **Your Mom**, and tap
-   **Enable**.
-2. When asked, **link your Todoist account** and sign in.
-3. If the skill lets you pick a list or project, choose **Shopping List**.
-4. Say: **"Alexa, ask Your Mom to add bananas."**
-
-The item appears in Todoist, and on the wall within about 2 minutes.
-
-If items show up in a different Todoist project (such as Inbox), either move the skill's
-setting to Shopping List, or type that project's name into **List (project) name** on the
-phone page.
-
----
-
-## 9. Night mode
-
-At the night-mode start time (12:00 AM by default) the calendar **switches the HDMI signal off**,
-so the Acer shows "No signal" briefly and then goes into its own standby, just like when a
-computer sleeps. Refreshes pause overnight. At the end time (6:00 AM by default) the signal
-comes back, the monitor wakes, and the calendar refreshes right away and shows the new day.
-
-**How it's done, and how to check:** the app tries these, in order:
-
-1. **HDMI signal off (standby)**, using the `wlopm` tool (the normal case)
-2. **HDMI output disabled**, using `wlr-randr`
-3. **Black screen**, only if neither of the above works (the monitor stays on, showing black)
-
-The **Status** box at the bottom of the phone page shows **Night mode method** after the first
-night, so you can see which one your setup used.
-
-Outside night mode the screen never blanks or sleeps. To prevent burn-in, the whole layout
-also shifts by a few pixels every few minutes.
-
----
-
-## 10. Work mode
-
-Work mode turns the screen into an office board. Pick it under **Screen › Screen mode** on
-the phone page. Switch back to **Family** any time; your photos and shopping list are kept,
-just hidden.
-
-![Work mode](docs/screen-work.png)
-
-| Card | What it shows |
-|---|---|
-| **Bids due** (biggest) | Open bids, soonest first, with a live countdown ("2 days 4 hrs"), the GC, location, number of addenda and status. **Red** = due within 48 hours, **amber** = within 7 days. A bid disappears 1 day after its due time. |
-| **To Do** | Tasks grouped by list. Flagged emails get their own group (✉). Overdue tasks are **red**, high-importance tasks have a ★. |
-| **Today** | Meetings from the work feed, plus any calendars you added on the phone page (for example an Outlook calendar, see below). Duplicates are shown once. |
-| **Replies & addenda** | Emails waiting for your reply, new addenda and new quotes from the last 7 days. |
-| Top bar | Date, time and weather as usual, and a summary ("2 bids due within 48 hrs · 3 overdue"). |
-
-Night mode, the anti burn-in shift and the "Offline · updated …" notes work the same as in
-Family mode.
 
 ### How the work data gets to the Pi
 
@@ -359,7 +213,7 @@ Family mode.
    the latest version (only the newest copy, no history) into `~/.local/share/wallcal/feed`
    and shows it. If GitHub can't be reached, it keeps showing the last good copy.
 
-### Set it up
+### Work feed
 
 1. **Make the private repo.** On github.com: **＋ › New repository**, any name (for example
    `wallcal-feed`), choose **Private**, and create it. Point your job at it so `work-feed.json`
@@ -374,18 +228,8 @@ Family mode.
       `WallCal (read-only)`. Paste the key. **Leave "Allow write access" unchecked.** Click
       **Add key**.
    4. Back on the phone page tap **Save settings**, then **Test connection**. You should see
-      ✓ *Connected*. If not, it shows git's exact error (see [Troubleshooting](#12-troubleshooting)).
-4. **Pick Work** under **Screen › Screen mode** and tap **Save settings**. The screen switches
-   within a few seconds and the first download takes a few more.
-5. **Set a PIN** (recommended). An office Wi-Fi is shared, so under **Phone page PIN** pick 4
-   to 12 digits. See [Good to know](#13-good-to-know).
-
-**Optional: an Outlook calendar.** If your company allows it, Outlook on the web can publish a
-calendar as an ICS link: ⚙️ **Settings › Calendar › Shared calendars › Publish a calendar**,
-choose **Can view all details**, **Publish**, and copy the **ICS** link. Add it on the phone
-page like any other calendar (under **Google Calendars › Add a calendar**; any `.ics` link
-works). Its events appear in **Today**. Many companies turn this off; then the meetings from
-the work feed are enough.
+      ✓ *Connected*. If not, it shows git's exact error (see [Troubleshooting](#8-troubleshooting)).
+4. The board picks it up within a few seconds; the first download takes a few more.
 
 ### "Feed not updated since …"
 
@@ -398,15 +242,59 @@ time is too old:
 That means the job on your side stopped pushing; the Pi is fine. If instead it says
 **Offline · updated …**, the Pi can't reach GitHub and is showing its last good copy.
 
-### Try it without a feed
+### Extra calendars (optional)
 
-```bash
-python -m wallcal.app --demo work --windowed 1920x1080
-```
+Meetings in the work feed already show in **Today**. You can also add any calendar that has
+an iCal (`.ics`) link. If your company allows it, Outlook on the web can publish one:
+⚙️ **Settings › Calendar › Shared calendars › Publish a calendar**, choose **Can view all
+details**, **Publish**, and copy the **ICS** link. On the phone page tap **＋ Add a calendar**,
+give it a name and paste the link. Many companies turn publishing off; then the work feed's
+meetings are enough. Keep the link private: anyone who has it can see the calendar.
 
-shows the Work screen with made-up sample data.
+### Weather
 
-## 11. Automatic updates
+Type your **ZIP code** (like `11215`) or **city, state** (like `Brooklyn, NY`). After you
+save, the page shows which place it found. Weather comes from Open-Meteo (free, no account)
+and refreshes every 30 minutes, in °F.
+
+### Screen and night mode
+
+- **How is the monitor standing?** **Wide (landscape)** is right for the Acer on its stand
+  and is what the board is designed for. If you ever hang it tall, choose one of the **Tall
+  (portrait)** options and the cards stack to fit. If a tall picture comes out upside down,
+  choose the other Tall option.
+- **Night mode:** the screen turns off from **12:00 AM to 6:00 AM** by default. Change the
+  times or turn it off here.
+
+### Phone page PIN (recommended)
+
+An office Wi-Fi is shared, so set a PIN under **Phone page PIN** (4 to 12 digits). Phones stay
+signed in for 90 days. See [Good to know](#9-good-to-know).
+
+---
+
+## 6. Night mode
+
+At the night-mode start time (12:00 AM by default) the board **switches the HDMI signal off**,
+so the Acer shows "No signal" briefly and then goes into its own standby, just like when a
+computer sleeps. Refreshes pause overnight. At the end time (6:00 AM by default) the signal
+comes back, the monitor wakes, and the board refreshes right away and shows the new day.
+
+**How it's done, and how to check:** the app tries these, in order:
+
+1. **HDMI signal off (standby)**, using the `wlopm` tool (the normal case)
+2. **HDMI output disabled**, using `wlr-randr`
+3. **Black screen**, only if neither of the above works (the monitor stays on, showing black)
+
+The **Status** box at the bottom of the phone page shows **Night mode method** after the first
+night, so you can see which one your setup used.
+
+Outside night mode the screen never blanks or sleeps. To prevent burn-in, the whole layout
+also shifts by a few pixels every few minutes.
+
+---
+
+## 7. Automatic updates
 
 **Automatic (default):** every night around **3 AM**, while the screen is off, the Pi
 checks GitHub for a new version and installs it. You'll find a switch for this under
@@ -429,13 +317,13 @@ It's careful:
 ~/wallcal/update.sh
 ```
 
-Your settings and photos are kept either way. To see the update history:
+Your settings are kept either way. To see the update history:
 
 ```bash
 journalctl --user -u wallcal-update --no-pager -n 50
 ```
 
-## 12. Troubleshooting
+## 8. Troubleshooting
 
 **The screen shows the desktop, not the calendar.** Give it a minute after power-on. If it
 never appears, restart the app over SSH with:
@@ -451,21 +339,14 @@ journalctl --user -u wallcal -n 50 --no-pager
 ```
 
 **I lost the phone page address.** It's the Pi's address followed by `:8080`. Find the Pi
-(`wallcal`) in your router's app, or try `http://wallcal.local:8080`. The QR code also shows
-in the photo window whenever there are no photos.
+(`wallcal`) in your router's app, or try `http://wallcal.local:8080`.
 
 **A card says "Offline · updated 9:41 AM".** The Pi couldn't reach that service, so the screen
-is showing the last good data. It retries every 2 minutes (weather: every 30). Check the
+is showing the last good data. It retries every 5 minutes (calendars: 2, weather: 30). Check the
 **Status** box on the phone page for the exact problem.
 
-**"Can't reach your calendar" / 404.** The secret address was copied incompletely, or it was
-reset in Google. Copy it again (see [Google Calendars](#google-calendars)).
-
-**"Todoist rejected the API token."** Copy the token again from Todoist Settings › Integrations
-› Developer and paste it on the phone page.
-
-**"No Todoist project named …"** The message lists your projects. Type the exact name into
-**List (project) name**.
+**An extra calendar says 404.** The .ics link was copied incompletely, or publishing was
+turned off or reset. Copy it again (see [Extra calendars](#extra-calendars-optional)).
 
 **The picture is sideways or upside down.** Change **How is the monitor standing?** on the phone page.
 
@@ -498,35 +379,34 @@ counted in the top bar ("2 item(s) skipped").
 
 ---
 
-## 13. Good to know
+## 9. Good to know
 
 - **Privacy:** by default the phone page has **no password**: anyone on the same Wi-Fi can
-  open it. You can set a **PIN** on the phone page (recommended in Work mode). The PIN is
+  open it. You can set a **PIN** on the phone page (recommended on an office network). The PIN is
   stored only as a salted hash, phones stay signed in for 90 days, changing it signs out the
   other phones, and after 5 wrong tries it makes you wait a minute. Either way, don't open
-  port 8080 on your router to the internet. Your settings, including the Todoist token, are
+  port 8080 on your router to the internet. Your settings are
   stored on the Pi in `~/.config/wallcal/settings.json` (readable only by you).
 - **Work feed key:** `~/.config/wallcal/feed_key` (readable only by you). It is a deploy key
   for one repository and can only read. To stop the Pi reading the feed, delete the key on
   GitHub (repo › Settings › Deploy keys).
-- **Where things are stored:** photos in `~/.local/share/wallcal/photos`; the last good data
-  (used offline and after a reboot) in `~/.local/share/wallcal/cache`.
+- **Where things are stored:** the downloaded feed repo in `~/.local/share/wallcal/feed`; the
+  last good data (used offline and after a reboot) in `~/.local/share/wallcal/cache`.
 - **Time zone:** Eastern time (America/New_York).
 
 ---
 
-## 14. For tinkerers
+## 10. For tinkerers
 
 | Path | What it is |
 |---|---|
 | `wallcal/app.py` | Screen app entry point (PySide6 / Qt Quick) |
-| `wallcal/backend.py` | Refresh timers, offline cache, night mode, burn-in shift, photo order |
+| `wallcal/backend.py` | Refresh timers, offline cache, night mode, burn-in shift |
 | `wallcal/qml/` | Screen layout. `Main.qml` holds every window's size and position (landscape and portrait). |
-| `wallcal/calendar_source.py` | iCal download, recurring-event expansion, view model |
-| `wallcal/todoist_source.py` | Todoist API v1 (paginated) |
+| `wallcal/calendar_source.py` | iCal download and recurring-event expansion (extra calendars) |
 | `wallcal/weather_source.py` | Open-Meteo geocoding and forecast |
 | `wallcal/work_feed.py` | Work feed: deploy key, shallow clone/fetch over SSH, lenient parsing, staleness |
-| `wallcal/work_view.py` | Work screen view model: bid countdowns and colors, task groups, today, inbox |
+| `wallcal/work_view.py` | Screen view model: bid countdowns and colors, task groups, today, inbox |
 | `docs/work-feed.md` | The `work-feed.json` format |
 | `wallcal/display_control.py` | Rotation and HDMI power (Wayland `wlr-randr`/`wlopm`, X11 `xrandr`/`xset`) |
 | `wallcal/web/` | Phone setup page (Flask, port 8080) |
@@ -538,7 +418,6 @@ Try the layout on any Linux/Mac computer with sample data:
 
 ```bash
 python -m wallcal.app --demo --windowed 1920x1080
-python -m wallcal.app --demo work --windowed 1920x1080
 ```
 
 Run the tests:
@@ -547,7 +426,6 @@ Run the tests:
 python -m pytest tests
 ```
 
-**Changing window sizes:** in `wallcal/qml/Main.qml`, the `l…` values (`lTodayW`, `lTodayH`,
-`lMiddleW`, `lMonthH`, `lHeaderH`, …) control the landscape layout and the `p…` values control
-portrait. They are in pixels for a 1920×1080 (or 1080×1920) screen. The `w…` values
-(`wBidsW`, `wMiddleW`, `wTodayH`) size the Work layout.
+**Changing card sizes:** in `wallcal/qml/Main.qml`, `bidsW`, `middleW`, `todayH`, `headerH`,
+`clockW` and `weatherW` size the landscape layout, and the `p…` values the portrait one. They
+are in pixels for a 1920×1080 (or 1080×1920) screen.

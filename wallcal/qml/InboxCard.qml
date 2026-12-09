@@ -1,6 +1,6 @@
 import QtQuick
 
-// Work mode: emails waiting for a reply, plus new addenda and quotes.
+// Emails waiting for a reply, plus new addenda and quotes.
 Card {
     id: card
     property var inbox: ({})

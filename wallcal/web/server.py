@@ -1,7 +1,7 @@
 """Phone setup page: `python -m wallcal.web.server` (port 8080).
 
 LAN only. By default anyone on the same Wi-Fi can open it; an optional PIN
-(recommended in Work mode, e.g. on a shared office network) locks it.
+(recommended on a shared office network) locks it.
 """
 import argparse
 import json
@@ -11,18 +11,16 @@ import time
 
 from datetime import timedelta
 
-from flask import (Flask, abort, jsonify, redirect, render_template, request, send_from_directory,
-                   session, url_for)
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
-from .. import (calendar_source, paths, photos, settings as settings_mod, todoist_source, weather_source,
-                work_feed)
+from .. import calendar_source, paths, settings as settings_mod, weather_source, work_feed
 from ..netinfo import local_ip
 from . import pin as pin_mod
 
 log = logging.getLogger(__name__)
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024  # per request (one photo per request)
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=90)
 app.config["SESSION_COOKIE_SAMESITE"] = "Strict"
 app.secret_key = None            # set in _ensure_secret() on first request
@@ -39,7 +37,7 @@ def _require_pin():
         return None
     if session.get("pin") == pin_mod.fingerprint(stored):
         return None
-    if request.path.startswith("/api/") or request.path.startswith("/thumbs/"):
+    if request.path.startswith("/api/"):
         return jsonify({"ok": False, "error": "PIN needed. Reload the page."}), 401
     return redirect(url_for("login"))
 
@@ -93,15 +91,8 @@ def set_pin():
     return jsonify({"ok": True, "pin_set": bool(s["pin_hash"])})
 
 
-def _mask(token):
-    return ("•" * 8 + token[-4:]) if token else ""
-
-
 def _public_settings():
     s = settings_mod.load()
-    s["todoist_token_set"] = bool(s["todoist_token"])
-    s["todoist_token_hint"] = _mask(s["todoist_token"])
-    s.pop("todoist_token")
     s["pin_set"] = bool(s.pop("pin_hash"))
     s["feed_key"] = work_feed.public_key() or ""
     return s
@@ -114,7 +105,7 @@ def index():
 
 @app.route("/manifest.webmanifest")
 def manifest():
-    return jsonify({"name": "Wall Calendar", "short_name": "WallCal", "start_url": "/",
+    return jsonify({"name": "WallCal", "short_name": "WallCal", "start_url": "/",
                     "display": "standalone", "background_color": "#FBF7F2", "theme_color": "#FBF7F2"})
 
 
@@ -128,9 +119,8 @@ def post_settings():
     incoming = request.get_json(force=True, silent=True) or {}
     current = settings_mod.load()
     new = dict(current)
-    for key in ("calendars", "todoist_project", "rotation", "location", "photo_seconds",
-                "night_enabled", "night_start", "night_end", "auto_update", "screen_mode",
-                "feed_url", "feed_path"):
+    for key in ("calendars", "rotation", "location", "night_enabled", "night_start", "night_end",
+                "auto_update", "feed_url", "feed_path"):
         if key in incoming:
             new[key] = incoming[key]
     new["feed_url"] = str(new.get("feed_url") or "").strip()
@@ -141,12 +131,6 @@ def post_settings():
     if not work_feed.valid_path(new["feed_path"]):
         return jsonify({"ok": False, "error": "The feed file path should be inside the repo, "
                                               "like work-feed.json"}), 400
-    # The token is never sent back to the phone; blank means "keep the saved one".
-    token = str(incoming.get("todoist_token") or "").strip()
-    if token:
-        new["todoist_token"] = token
-    if incoming.get("todoist_token_clear"):
-        new["todoist_token"] = ""
     saved = settings_mod.save(new)
     return jsonify({"ok": True, "settings": _public_settings(), "calendars": len(saved["calendars"])})
 
@@ -155,7 +139,7 @@ def post_settings():
 def check():
     """Try every source right now so the phone page can show what works."""
     s = settings_mod.load()
-    out = {"calendars": [], "todoist": None, "weather": None, "feed": None}
+    out = {"calendars": [], "weather": None, "feed": None}
     for cal in s["calendars"]:
         try:
             body = calendar_source.fetch_ics(cal["url"], timeout=20)
@@ -164,13 +148,6 @@ def check():
                                      "message": f"Connected{(' to “' + name + '”') if name else ''}"})
         except Exception as e:
             out["calendars"].append({"ok": False, "name": cal["name"], "message": _err(e)})
-    if s["todoist_token"]:
-        try:
-            data = todoist_source.fetch_shopping(s["todoist_token"], s["todoist_project"])
-            n = len(data["items"])
-            out["todoist"] = {"ok": True, "message": f"Found “{data['project']}” with {n} item{'s' if n != 1 else ''}"}
-        except Exception as e:
-            out["todoist"] = {"ok": False, "message": _err(e)}
     if s["location"]:
         try:
             _, _, label = weather_source.geocode(s["location"])
@@ -191,7 +168,7 @@ def _err(e):
         return "Couldn't connect. Is the Pi online?"
     if isinstance(e, requests.HTTPError) and e.response is not None:
         if e.response.status_code == 404:
-            return "Address not found (404). Copy the secret iCal address again."
+            return "Address not found (404). Copy the .ics link again."
         if e.response.status_code in (401, 403):
             return "Access denied. Check the address or token."
         return f"Server error {e.response.status_code}"
@@ -237,7 +214,6 @@ def status():
         st["update"] = {}
     s = settings_mod.load()
     st["update"]["enabled"] = s["auto_update"]
-    st["screen_mode"] = s["screen_mode"]
     st["feed_configured"] = bool(s["feed_url"])
     return jsonify(st)
 
@@ -251,47 +227,6 @@ def _version():
         return {"commit": commit, "date": date}
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return {"commit": "", "date": ""}
-
-
-@app.get("/api/photos")
-def list_photos():
-    return jsonify([{"name": p.name} for p in photos.list_photos()])
-
-
-@app.post("/api/photos")
-def upload_photos():
-    files = request.files.getlist("photos")
-    if not files:
-        return jsonify({"ok": False, "error": "No photos received"}), 400
-    saved, failed = [], []
-    for f in files:
-        try:
-            saved.append(photos.save_upload(f.stream))
-        except Exception as e:
-            log.warning("upload failed for %s: %s", f.filename, e)
-            failed.append(f.filename or "photo")
-    return jsonify({"ok": not failed, "saved": saved, "failed": failed})
-
-
-@app.delete("/api/photos/<name>")
-def delete_photo(name):
-    if not photos.delete(name):
-        abort(404)
-    return jsonify({"ok": True})
-
-
-@app.get("/thumbs/<name>")
-def thumb(name):
-    if not photos.NAME_RE.match(name):
-        abort(404)
-    d = paths.THUMBS_DIR if (paths.THUMBS_DIR / name).exists() else paths.PHOTOS_DIR
-    resp = send_from_directory(d, name, max_age=86400)
-    return resp
-
-
-@app.errorhandler(413)
-def too_large(_):
-    return jsonify({"ok": False, "error": "That photo is too large (60 MB max)."}), 413
 
 
 def main():

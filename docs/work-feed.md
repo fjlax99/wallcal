@@ -1,10 +1,10 @@
 # Work feed format (`work-feed.json`)
 
-In **Work mode** the screen reads a single JSON file, `work-feed.json`, from a **private**
+WallCal's screen reads a single JSON file, `work-feed.json`, from a **private**
 GitHub repository. Something outside WallCal writes that file and pushes it, for example a
 scheduled job on a work computer that already has access to your mail and calendar. The Pi
 only **reads** it, over SSH, with a read-only deploy key made just for this
-(see README › Work mode). The Pi never signs in to Microsoft, Azure, Graph or anything else.
+(see README › Set it up from your phone › Work feed). The Pi never signs in to Microsoft, Azure, Graph or anything else.
 
 All examples below are fictional.
 
@@ -90,7 +90,7 @@ All examples below are fictional.
 
 | Section | Work screen |
 |---|---|
-| `bids` | **Bids due** card, soonest first, with a live countdown ("2 days 4 hrs"). **Red** when due in under 48 hours (or past due), **amber** under 7 days. Past-due bids drop off one day after their due time. |
+| `bids` | **Bids due** card, soonest first, with a live countdown ("2 days 4 hrs"). **Red** when due in under 48 hours (or past due), **gold** under 7 days. Past-due bids drop off one day after their due time. |
 | `tasks` | **To Do** card, grouped by `list`; `flagged_email` tasks form their own group. Overdue in red first, ★ for `importance: high`. |
 | `meetings` | **Today** card, merged with today's events from any iCal calendars set up on the phone page. A meeting in both shows once. |
 | `replies_needed`, `addenda`, `quotes` | **Inbox** card: replies needed, plus addenda and quotes received in the last 7 days. |

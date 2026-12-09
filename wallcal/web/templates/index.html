@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF7F2">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>Wall Calendar Setup</title>
+<title>WallCal Setup</title>
 <style>
   :root { --ink:#2E2A36; --muted:#6E6880; --bg:#FBF7F2; --blue:#DCEBFB; --lav:#E8E1FA; --pink:#FBE1EA;
           --yellow:#FFF1C4; --teal:#D8F0F5; --accent:#3D7BD9; --bad:#B5475C; --good:#2E8B57; }
@@ -37,16 +37,6 @@
   .cal input[type=color] { width:48px; height:44px; border:0; background:none; padding:0; }
   .check { display:flex; align-items:center; gap:10px; font-weight:500; margin-top:10px; }
   .check input { width:22px; height:22px; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap:8px; margin-top:14px; }
-  .thumb { position:relative; aspect-ratio:1; border-radius:12px; overflow:hidden; background:#f3d3de; }
-  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
-  .thumb button { position:absolute; top:5px; right:5px; width:32px; height:32px; border-radius:50%; border:0;
-                  background:rgba(0,0,0,.6); color:#fff; font-size:18px; line-height:32px; padding:0; }
-  .upload { display:block; text-align:center; padding:22px; border:2px dashed #e0a7bb; border-radius:18px;
-            background:#fff8fa; font-weight:600; cursor:pointer; }
-  .upload input { display:none; }
-  .progress { height:10px; background:#fff; border-radius:6px; overflow:hidden; margin-top:10px; display:none; }
-  .progress div { height:100%; width:0; background:#E2679A; transition: width .2s; }
   .msg { margin-top:8px; font-size:15px; }
   .ok { color: var(--good); } .bad { color: var(--bad); }
   .radio { display:flex; gap:10px; align-items:flex-start; background:#fff; border-radius:14px; padding:12px; margin-top:8px; font-weight:500; }
@@ -69,101 +59,15 @@
 </head>
 <body>
 <main>
-  <h1>🗓️ Wall Calendar</h1>
+  <h1>💼 WallCal</h1>
   <p class="sub">Changes show up on the screen within a few seconds, with no restart needed.</p>
-
-  <!-- PHOTOS -->
-  <section class="pink">
-    <h2>📷 Family photos</h2>
-    <label class="upload">＋ Add photos from your phone
-      <input id="photoInput" type="file" accept="image/*" multiple>
-    </label>
-    <div class="progress" id="progress"><div></div></div>
-    <div class="msg" id="photoMsg"></div>
-    <label for="photo_seconds">Seconds per photo</label>
-    <select id="photo_seconds">
-      <option value="10">10 seconds</option><option value="15">15 seconds</option>
-      <option value="20">20 seconds</option><option value="30">30 seconds</option>
-      <option value="45">45 seconds</option><option value="60">1 minute</option>
-      <option value="120">2 minutes</option><option value="300">5 minutes</option>
-    </select>
-    <div class="grid" id="photoGrid"></div>
-    <p class="hint" id="photoCount"></p>
-  </section>
-
-  <!-- CALENDARS -->
-  <section class="blue">
-    <h2>📅 Google Calendars</h2>
-    <div id="calList"></div>
-    <button class="btn light small" id="addCal" type="button">＋ Add a calendar</button>
-    <details>
-      <summary>Where do I find the calendar address?</summary>
-      <ol>
-        <li>On a computer, open <b>calendar.google.com</b>. (The phone app doesn't show this setting.)</li>
-        <li>Click the ⚙️ gear, then <b>Settings</b>.</li>
-        <li>On the left, under <b>Settings for my calendars</b>, click the calendar.</li>
-        <li>Click <b>Integrate calendar</b> and scroll down to <b>Secret address in iCal format</b>.</li>
-        <li>Copy that address (it ends in <code>.ics</code>) and paste it here. Email it to yourself to get it onto your phone.</li>
-      </ol>
-      <p class="hint">Keep this address private: anyone who has it can see the calendar.</p>
-    </details>
-    <details>
-      <summary>How do countdowns work?</summary>
-      <p class="hint" style="color:var(--ink)">The screen shows the next 3 countdown events, up to a year ahead, as “5 days until …”.
-        An event counts if you add <code>#countdown</code> to its <b>title or description</b> in Google Calendar
-        (the tag is hidden on the screen). Or tick <b>“Every event here is a countdown”</b> on one calendar
-        above, for example a calendar you named “Countdowns”.</p>
-    </details>
-  </section>
-
-  <!-- SHOPPING -->
-  <section class="yellow">
-    <h2>🛒 Shopping list (Todoist)</h2>
-    <label for="todoist_token">Todoist API token</label>
-    <input id="todoist_token" type="password" autocomplete="off" placeholder="Paste your token">
-    <p class="hint" id="tokenHint">In Todoist, go to Settings › Integrations › Developer and copy the <b>API token</b>.</p>
-    <label for="todoist_project">List (project) name</label>
-    <input id="todoist_project" type="text" placeholder="Shopping List">
-    <div class="msg" id="todoistMsg"></div>
-  </section>
-
-  <!-- WEATHER -->
-  <section class="teal">
-    <h2>🌤️ Weather</h2>
-    <label for="location">ZIP code or city</label>
-    <input id="location" type="text" placeholder="e.g. 11215 or Brooklyn, NY">
-    <div class="msg" id="weatherMsg"></div>
-  </section>
-
-  <!-- SCREEN -->
-  <section class="lav">
-    <h2>🖥️ Screen</h2>
-    <label>Screen mode</label>
-    <label class="radio"><input type="radio" name="screen_mode" value="family"> 🏡 Family: calendar, photos, shopping list</label>
-    <label class="radio"><input type="radio" name="screen_mode" value="work"> 💼 Work: bids due, To Do, today's meetings, replies &amp; addenda</label>
-    <p class="hint">Work mode needs the <b>Work feed</b> below. Photos and the shopping list are hidden in Work mode
-      (they're kept, not deleted). Night mode works the same in both.</p>
-
-    <label>How is the monitor standing?</label>
-    <label class="radio"><input type="radio" name="rotation" value="none"> Wide (landscape), no rotation</label>
-    <label class="radio"><input type="radio" name="rotation" value="clockwise"> Tall (portrait), picture turned clockwise ↻</label>
-    <label class="radio"><input type="radio" name="rotation" value="counterclockwise"> Tall (portrait), picture turned counterclockwise ↺</label>
-    <p class="hint">The layout switches to match automatically. If a tall screen comes out upside down, pick the other tall option and save.</p>
-
-    <h2 style="margin-top:20px">🌙 Night mode</h2>
-    <label class="check"><input type="checkbox" id="night_enabled"> Turn the screen off at night</label>
-    <div class="row">
-      <div><label for="night_start">Off at</label><input id="night_start" type="time"></div>
-      <div><label for="night_end">On at</label><input id="night_end" type="time"></div>
-    </div>
-  </section>
 
   <!-- WORK FEED -->
   <section class="peach" id="workSection">
     <h2>💼 Work feed</h2>
-    <p class="hint" style="margin-top:0">Work mode reads one file, <code>work-feed.json</code>, from a <b>private</b> GitHub
+    <p class="hint" style="margin-top:0">The board reads one file, <code>work-feed.json</code>, from a <b>private</b> GitHub
       repository that something else (for example a scheduled job on your work computer) keeps up to date.
-      The calendar only <b>reads</b> it, with a read-only key. It never signs in to Microsoft or your work account.</p>
+      The board only <b>reads</b> it, with a read-only key. It never signs in to Microsoft or your work account.</p>
     <label for="feed_url">Feed repo (SSH address)</label>
     <input id="feed_url" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
            placeholder="git@github.com:OWNER/REPO.git">
@@ -172,7 +76,7 @@
 
     <label>Read-only key</label>
     <div id="keyNone">
-      <p class="hint" style="margin-top:0">The calendar needs its own key to read the private repo.</p>
+      <p class="hint" style="margin-top:0">The board needs its own key to read the private repo.</p>
       <button class="btn small" id="keyCreate" type="button">🔑 Create key</button>
     </div>
     <div id="keyHave" style="display:none">
@@ -184,7 +88,7 @@
       <ol class="hint" style="padding-left:20px">
         <li>On GitHub, open the feed repo › <b>Settings</b> › <b>Deploy keys</b> › <b>Add deploy key</b>.</li>
         <li>Title: <code>WallCal (read-only)</code>. Paste the key above into <b>Key</b>.</li>
-        <li>Leave <b>“Allow write access” UNCHECKED</b>. The calendar never needs to change anything.</li>
+        <li>Leave <b>“Allow write access” UNCHECKED</b>. The board never needs to change anything.</li>
         <li>Click <b>Add key</b>, then <b>Save settings</b> here and tap <b>Test connection</b>.</li>
       </ol>
     </div>
@@ -198,11 +102,57 @@
     </details>
   </section>
 
+  <!-- CALENDARS -->
+  <section class="blue">
+    <h2>📅 Extra calendars (optional)</h2>
+    <p class="hint" style="margin-top:0">Meetings from the work feed already show in <b>Today</b>. You can also add
+      any calendar that has an iCal (<code>.ics</code>) link, for example a published Outlook calendar.</p>
+    <div id="calList"></div>
+    <button class="btn light small" id="addCal" type="button">＋ Add a calendar</button>
+    <details>
+      <summary>Where do I find an Outlook calendar's .ics link?</summary>
+      <ol>
+        <li>On a computer, open Outlook on the web and click ⚙️ <b>Settings</b>.</li>
+        <li><b>Calendar</b> › <b>Shared calendars</b> › <b>Publish a calendar</b>.</li>
+        <li>Pick the calendar and <b>Can view all details</b>, then <b>Publish</b>.</li>
+        <li>Copy the <b>ICS</b> link and paste it here.</li>
+      </ol>
+      <p class="hint">Keep the link private: anyone who has it can see the calendar. Some companies turn publishing off;
+        then the work feed's meetings are enough.</p>
+    </details>
+  </section>
+
+  <!-- WEATHER -->
+  <section class="teal">
+    <h2>🌤️ Weather</h2>
+    <label for="location">ZIP code or city</label>
+    <input id="location" type="text" placeholder="e.g. 11215 or Brooklyn, NY">
+    <div class="msg" id="weatherMsg"></div>
+  </section>
+
+  <!-- SCREEN -->
+  <section class="lav">
+    <h2>🖥️ Screen</h2>
+    <label>How is the monitor standing?</label>
+    <label class="radio"><input type="radio" name="rotation" value="none"> Wide (landscape), no rotation</label>
+    <label class="radio"><input type="radio" name="rotation" value="clockwise"> Tall (portrait), picture turned clockwise ↻</label>
+    <label class="radio"><input type="radio" name="rotation" value="counterclockwise"> Tall (portrait), picture turned counterclockwise ↺</label>
+    <p class="hint">The board is designed for a wide screen. If you stand the monitor tall, the cards stack to fit.
+      If a tall screen comes out upside down, pick the other tall option and save.</p>
+
+    <h2 style="margin-top:20px">🌙 Night mode</h2>
+    <label class="check"><input type="checkbox" id="night_enabled"> Turn the screen off at night</label>
+    <div class="row">
+      <div><label for="night_start">Off at</label><input id="night_start" type="time"></div>
+      <div><label for="night_end">On at</label><input id="night_end" type="time"></div>
+    </div>
+  </section>
+
   <!-- PIN -->
   <section class="mint">
     <h2>🔒 Phone page PIN</h2>
     <p class="hint" style="margin-top:0" id="pinState">Off: anyone on this Wi-Fi can open this page.</p>
-    <p class="hint" id="pinAdvice" style="display:none"><b>Recommended in Work mode</b>, since an office network is shared.</p>
+    <p class="hint" id="pinAdvice" style="display:none"><b>Recommended</b>, since an office network is shared.</p>
     <div id="pinCurrentRow" style="display:none">
       <label for="pin_current">Current PIN</label>
       <input id="pin_current" type="password" inputmode="numeric" autocomplete="current-password">
@@ -222,7 +172,7 @@
     <h2>🔄 Updates</h2>
     <label class="check"><input type="checkbox" id="auto_update"> Install updates automatically</label>
     <p class="hint">Checks GitHub once a night around 3 AM, while the screen is off. If a new version
-      doesn't start properly, the calendar goes back to the previous one by itself.</p>
+      doesn't start properly, the board goes back to the previous one by itself.</p>
   </section>
 
   <!-- STATUS -->
@@ -239,12 +189,11 @@
   <div class="cal">
     <div class="top">
       <input type="color" class="c-color">
-      <input type="text" class="c-name" placeholder="Name (e.g. Family)">
+      <input type="text" class="c-name" placeholder="Name (e.g. Office)">
       <button class="btn danger small c-remove" type="button">Remove</button>
     </div>
-    <label>Secret iCal address</label>
-    <textarea class="c-url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"></textarea>
-    <label class="check"><input type="checkbox" class="c-countdown"> Every event here is a countdown</label>
+    <label>Calendar link (.ics)</label>
+    <textarea class="c-url" placeholder="https://…/calendar.ics"></textarea>
     <div class="msg c-msg"></div>
   </div>
 </template>
@@ -252,8 +201,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-const PALETTE = ["#4A90E2", "#9B6DD6", "#E2679A", "#E0A325", "#3BAA7A", "#E5734A", "#4FB3BF", "#7A8699"];
-let tokenSet = false, pinSet = false;
+const PALETTE = ["#8FA3BC", "#8FA89A", "#A99BB8", "#B8A27E", "#B58F8F", "#8AA7AD", "#9A9A9A"];
+let pinSet = false;
 
 // A PIN was set (maybe from another phone): go to the PIN page.
 async function api(url, opts) {
@@ -273,11 +222,6 @@ function addCalRow(cal) {
   node.querySelector(".c-color").value = cal.color || PALETTE[n % PALETTE.length];
   node.querySelector(".c-name").value = cal.name || "";
   node.querySelector(".c-url").value = cal.url || "";
-  const cd = node.querySelector(".c-countdown");
-  cd.checked = !!cal.countdowns;
-  cd.addEventListener("change", () => {  // only one countdown calendar
-    if (cd.checked) document.querySelectorAll(".c-countdown").forEach(o => { if (o !== cd) o.checked = false; });
-  });
   node.querySelector(".c-remove").addEventListener("click", () => node.remove());
   $("calList").appendChild(node);
 }
@@ -287,21 +231,16 @@ function collect() {
     name: el.querySelector(".c-name").value.trim(),
     url: el.querySelector(".c-url").value.trim(),
     color: el.querySelector(".c-color").value,
-    countdowns: el.querySelector(".c-countdown").checked,
   })).filter(c => c.url);
   const rot = document.querySelector("input[name=rotation]:checked");
   return {
     calendars: cals,
-    todoist_token: $("todoist_token").value.trim(),
-    todoist_project: $("todoist_project").value.trim(),
     location: $("location").value.trim(),
     rotation: rot ? rot.value : "none",
-    photo_seconds: parseInt($("photo_seconds").value, 10),
     night_enabled: $("night_enabled").checked,
     night_start: $("night_start").value || "00:00",
     night_end: $("night_end").value || "06:00",
     auto_update: $("auto_update").checked,
-    screen_mode: (document.querySelector("input[name=screen_mode]:checked") || {}).value || "family",
     feed_url: $("feed_url").value.trim(),
     feed_path: $("feed_path").value.trim() || "work-feed.json",
   };
@@ -309,25 +248,17 @@ function collect() {
 
 function fill(s) {
   $("calList").innerHTML = "";
-  (s.calendars.length ? s.calendars : [{}]).forEach(addCalRow);
-  tokenSet = s.todoist_token_set;
-  $("todoist_token").value = "";
-  $("todoist_token").placeholder = tokenSet ? "Saved " + s.todoist_token_hint + " (paste to replace)" : "Paste your token";
-  $("todoist_project").value = s.todoist_project;
+  s.calendars.forEach(addCalRow);
   $("location").value = s.location;
   document.querySelectorAll("input[name=rotation]").forEach(r => r.checked = r.value === s.rotation);
-  const sel = $("photo_seconds");
-  if (![...sel.options].some(o => +o.value === s.photo_seconds)) sel.add(new Option(s.photo_seconds + " seconds", s.photo_seconds));
-  sel.value = String(s.photo_seconds);
   $("night_enabled").checked = s.night_enabled;
   $("night_start").value = s.night_start;
   $("night_end").value = s.night_end;
   $("auto_update").checked = s.auto_update;
-  document.querySelectorAll("input[name=screen_mode]").forEach(r => r.checked = r.value === s.screen_mode);
   $("feed_url").value = s.feed_url;
   $("feed_path").value = s.feed_path;
   showKey(s.feed_key);
-  showPin(s.pin_set, s.screen_mode);
+  showPin(s.pin_set);
 }
 
 function showKey(key) {
@@ -336,11 +267,11 @@ function showKey(key) {
   $("feed_key").value = key || "";
 }
 
-function showPin(set, mode) {
+function showPin(set) {
   pinSet = set;
   $("pinState").textContent = set ? "On: this page asks for the PIN (phones stay signed in for 90 days)."
                                   : "Off: anyone on this Wi-Fi can open this page.";
-  $("pinAdvice").style.display = !set && mode === "work" ? "" : "none";
+  $("pinAdvice").style.display = set ? "none" : "";
   $("pinCurrentRow").style.display = set ? "" : "none";
   $("pinRemove").style.display = set ? "" : "none";
   $("pinSet").textContent = set ? "Change PIN" : "Set PIN";
@@ -377,14 +308,13 @@ async function pinAction(remove) {
   const r = await api("/api/pin", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
   const j = await r.json();
   if (j.ok) {
-    const mode = (document.querySelector("input[name=screen_mode]:checked") || {}).value;
-    showPin(j.pin_set, mode); setMsg($("pinMsg"), null); toast(j.pin_set ? "PIN saved ✓" : "PIN removed");
+    showPin(j.pin_set); setMsg($("pinMsg"), null); toast(j.pin_set ? "PIN saved ✓" : "PIN removed");
   } else setMsg($("pinMsg"), {ok: false, message: j.error});
 }
 
 async function load() {
   const r = await api("/api/settings"); fill(await r.json());
-  loadPhotos(); loadStatus();
+  loadStatus();
 }
 
 function setMsg(el, res) {
@@ -405,46 +335,11 @@ async function save() {
     btn.textContent = "Checking connections…";
     const c = await (await api("/api/check", { method: "POST" })).json();
     document.querySelectorAll("#calList .cal").forEach((el, i) => setMsg(el.querySelector(".c-msg"), c.calendars[i]));
-    setMsg($("todoistMsg"), c.todoist); setMsg($("weatherMsg"), c.weather);
+    setMsg($("weatherMsg"), c.weather);
     if (c.feed) setMsg($("feedMsg"), c.feed);
   } catch (e) { toast("Couldn't save. Is the Pi on?"); }
   btn.disabled = false; btn.textContent = "Save settings";
 }
-
-async function loadPhotos() {
-  const list = await (await api("/api/photos")).json();
-  const grid = $("photoGrid"); grid.innerHTML = "";
-  list.forEach(p => {
-    const d = document.createElement("div"); d.className = "thumb";
-    d.innerHTML = `<img loading="lazy" src="/thumbs/${p.name}" alt=""><button type="button" aria-label="Delete">✕</button>`;
-    d.querySelector("button").onclick = async () => {
-      if (!confirm("Delete this photo from the wall calendar?")) return;
-      await api("/api/photos/" + p.name, { method: "DELETE" }); loadPhotos();
-    };
-    grid.appendChild(d);
-  });
-  $("photoCount").textContent = list.length ? `${list.length} photo${list.length === 1 ? "" : "s"} on the calendar. Tap ✕ to delete one.` : "No photos yet.";
-}
-
-$("photoInput").addEventListener("change", async (ev) => {
-  const files = [...ev.target.files]; if (!files.length) return;
-  const bar = $("progress"), fillBar = bar.firstElementChild, msg = $("photoMsg");
-  bar.style.display = "block"; let ok = 0, bad = 0;
-  for (let i = 0; i < files.length; i++) {
-    msg.textContent = `Uploading ${i + 1} of ${files.length}…`; msg.className = "msg";
-    fillBar.style.width = (100 * i / files.length) + "%";
-    const fd = new FormData(); fd.append("photos", files[i], files[i].name);
-    try {
-      const r = await api("/api/photos", { method: "POST", body: fd });
-      const j = await r.json(); if (r.ok && j.ok) ok++; else bad++;
-    } catch (e) { bad++; }
-  }
-  fillBar.style.width = "100%";
-  msg.textContent = `✓ Added ${ok} photo${ok === 1 ? "" : "s"}` + (bad ? `. ${bad} couldn't be read (try JPEG or PNG).` : "");
-  msg.className = "msg " + (bad ? "bad" : "ok");
-  setTimeout(() => bar.style.display = "none", 800);
-  ev.target.value = ""; loadPhotos();
-});
 
 function ago(ts) {
   if (!ts) return "never";
@@ -465,10 +360,7 @@ async function loadStatus() {
     };
     let html = line("Screen app", s.screen_running ? "Running" : "Not running", s.screen_running ? "ok" : "bad");
     html += line("Address", s.ip ? `http://${s.ip}:${location.port || 80}` : "—");
-    html += srcLine("Calendar", "calendar") + srcLine("Shopping list", "shopping") + srcLine("Weather", "weather");
-    html += line("Screen mode", s.screen_mode === "work" ? "Work" : "Family");
-    if (s.feed_configured || s.screen_mode === "work") html += srcLine("Work feed", "work");
-    html += line("Photos", s.photos ?? "—");
+    html += srcLine("Work feed", "work") + srcLine("Extra calendars", "calendar") + srcLine("Weather", "weather");
     html += line("Night mode method", s.night_method_label || "Not used yet (shows after the first night)");
     if (s.rotation) html += line("Rotation", s.rotation);
     const v = s.version || {}, u = s.update || {};

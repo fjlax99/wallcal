@@ -47,7 +47,8 @@ def test_no_pin_by_default(client):
     assert client.get("/").status_code == 200
     s = client.get("/api/settings").get_json()
     assert s["pin_set"] is False and "pin_hash" not in s
-    assert s["screen_mode"] == "family" and s["feed_path"] == "work-feed.json"
+    assert s["feed_path"] == "work-feed.json" and s["feed_url"] == ""
+    assert "todoist_token" not in s and "screen_mode" not in s
 
 
 def test_pin_protects_everything_but_login(client):
@@ -86,17 +87,17 @@ def test_login_rate_limited(client):
 
 
 def test_feed_settings_validated(client):
-    ok = client.post("/api/settings", json={"screen_mode": "work", "feed_url": "git@github.com:example-owner/sample-feed.git",
+    ok = client.post("/api/settings", json={"feed_url": "git@github.com:example-owner/sample-feed.git",
                                            "feed_path": "feeds/work-feed.json"})
     assert ok.status_code == 200
     s = settings_mod.load()
-    assert s["screen_mode"] == "work" and s["feed_path"] == "feeds/work-feed.json"
+    assert s["feed_path"] == "feeds/work-feed.json"
     for bad in ({"feed_url": "--upload-pack=touch /tmp/x"}, {"feed_url": "ext::sh -c id"},
                 {"feed_url": "git@github.com:a/b.git", "feed_path": "../../etc/passwd"}):
         assert client.post("/api/settings", json=bad).status_code == 400
     assert settings_mod.load()["feed_url"] == "git@github.com:example-owner/sample-feed.git"
-    client.post("/api/settings", json={"screen_mode": "office"})
-    assert settings_mod.load()["screen_mode"] == "family"
+    client.post("/api/settings", json={"todoist_token": "ignored"})
+    assert "todoist_token" not in settings_mod.load()
 
 
 def test_feed_key_endpoint(client):

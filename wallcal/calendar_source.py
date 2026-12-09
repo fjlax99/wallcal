@@ -1,7 +1,6 @@
-"""Google Calendar via secret iCal (.ics) addresses, plus the view model for the screen."""
+"""Calendars via iCal (.ics) links (Google secret address, published Outlook calendar, ...)."""
 import logging
 import re
-from collections import defaultdict
 from datetime import date, datetime, time as dtime, timedelta
 
 import icalendar
@@ -10,9 +9,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-COUNTDOWN_TAG = re.compile(r"#countdown\b", re.IGNORECASE)
-USER_AGENT = "WallCal/1.0 (Raspberry Pi wall calendar)"
-COUNTDOWN_LOOKAHEAD_DAYS = 366
+USER_AGENT = "WallCal/1.0 (Raspberry Pi wall display)"
 
 
 # --------------------------------------------------------------------------- fetch
@@ -24,8 +21,8 @@ def fetch_ics(url, timeout=30):
     r.raise_for_status()
     body = r.content
     if b"BEGIN:VCALENDAR" not in body[:2000]:
-        raise ValueError("That address didn't return a calendar. Use the "
-                         "'Secret address in iCal format' from Google Calendar settings.")
+        raise ValueError("That address didn't return a calendar. Use an iCal (.ics) link, "
+                         "for example Outlook's published ICS link.")
     return body
 
 
@@ -41,8 +38,7 @@ def calendar_name(ics_bytes):
 # --------------------------------------------------------------------------- parse
 
 def clean_title(text):
-    text = COUNTDOWN_TAG.sub("", text or "")
-    text = re.sub(r"\s{2,}", " ", text).strip()
+    text = re.sub(r"\s{2,}", " ", text or "").strip()
     return text or "(No title)"
 
 
@@ -98,9 +94,6 @@ def expand_events(ics_bytes, cal_meta, window_start: date, window_end: date, tz)
             last_day = (end - timedelta(microseconds=1)).date() if end > start else start.date()
 
         summary = str(comp.get("SUMMARY", ""))
-        description = str(comp.get("DESCRIPTION", ""))
-        is_countdown = bool(cal_meta.get("countdowns")) or bool(
-            COUNTDOWN_TAG.search(summary) or COUNTDOWN_TAG.search(description))
 
         events.append({
             "uid": str(comp.get("UID", "")),
@@ -112,28 +105,16 @@ def expand_events(ics_bytes, cal_meta, window_start: date, window_end: date, tz)
             "last_day": last_day,
             "color": cal_meta.get("color", "#4A90E2"),
             "calendar": cal_meta.get("name", ""),
-            "countdown": is_countdown,
         })
     return events
 
 
 def fetch_window(today: date):
-    """Dates to expand: from the start of this month's grid to a year ahead."""
-    grid_start, _ = month_grid_bounds(today)
-    return min(grid_start, today), today + timedelta(days=COUNTDOWN_LOOKAHEAD_DAYS)
+    """Dates to expand. The screen only shows today; a little margin covers the day changing."""
+    return today - timedelta(days=1), today + timedelta(days=2)
 
 
-# --------------------------------------------------------------------------- view model
-
-def month_grid_bounds(today: date):
-    first = today.replace(day=1)
-    next_month = (first + timedelta(days=32)).replace(day=1)
-    last = next_month - timedelta(days=1)
-    # US calendars start the week on Sunday (weekday(): Mon=0 ... Sun=6)
-    grid_start = first - timedelta(days=(first.weekday() + 1) % 7)
-    grid_end = last + timedelta(days=(5 - last.weekday()) % 7)
-    return grid_start, grid_end
-
+# --------------------------------------------------------------------------- view helpers
 
 def fmt_time(dt: datetime):
     h = dt.hour % 12 or 12
@@ -183,78 +164,3 @@ def _sorted_entries(entries):
         e.pop("_sort")
         out.append(e)
     return out
-
-
-def build_view(events, now: datetime, upcoming_days=7, max_countdowns=3):
-    today = now.date()
-    grid_start, grid_end = month_grid_bounds(today)
-    index_end = max(grid_end, today + timedelta(days=upcoming_days))
-
-    by_day = defaultdict(list)
-    for ev in events:
-        d = max(ev["first_day"], grid_start)
-        last = min(ev["last_day"], index_end)
-        while d <= last:
-            by_day[d].append(ev)
-            d += timedelta(days=1)
-
-    # Month grid
-    weeks, d = [], grid_start
-    while d <= grid_end:
-        week = []
-        for _ in range(7):
-            colors = []
-            for ev in sorted(by_day.get(d, []), key=lambda e: (not e["all_day"], e["start"].isoformat() if not e["all_day"] else "")):
-                if ev["color"] not in colors:
-                    colors.append(ev["color"])
-            week.append({
-                "day": d.day,
-                "in_month": d.month == today.month,
-                "today": d == today,
-                "past": d < today,
-                "dots": colors[:4],
-            })
-            d += timedelta(days=1)
-        weeks.append(week)
-
-    month = {
-        "title": today.strftime("%B %Y"),
-        "weekdays": ["S", "M", "T", "W", "T", "F", "S"],
-        "weeks": weeks,
-    }
-
-    today_events = _sorted_entries([_day_entry(ev, today, now) for ev in by_day.get(today, [])])
-
-    upcoming = []
-    for i in range(1, upcoming_days + 1):
-        day = today + timedelta(days=i)
-        label = "Tomorrow" if i == 1 else day.strftime("%A")
-        upcoming.append({
-            "label": label,
-            "date": f"{day.strftime('%b')} {day.day}",
-            "events": _sorted_entries([_day_entry(ev, day, now) for ev in by_day.get(day, [])]),
-        })
-
-    # Countdowns: next distinct upcoming countdown events within a year
-    candidates = sorted(
-        (ev for ev in events if ev["countdown"] and ev["first_day"] >= today
-         and ev["first_day"] <= today + timedelta(days=COUNTDOWN_LOOKAHEAD_DAYS)),
-        key=lambda e: (e["first_day"], e["start"].isoformat() if not e["all_day"] else ""),
-    )
-    countdowns, seen = [], set()
-    for ev in candidates:
-        key = (ev["uid"] or ev["title"], ev["title"])
-        if key in seen:
-            continue
-        seen.add(key)
-        days = (ev["first_day"] - today).days
-        countdowns.append({
-            "title": ev["title"],
-            "days": days,
-            "color": ev["color"],
-            "date": f"{ev['first_day'].strftime('%a, %b')} {ev['first_day'].day}",
-        })
-        if len(countdowns) >= max_countdowns:
-            break
-
-    return {"month": month, "today": today_events, "upcoming": upcoming, "countdowns": countdowns}

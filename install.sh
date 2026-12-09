@@ -117,7 +117,7 @@ IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 say "All done!"
 cat <<MSG
 
-  After the reboot the calendar starts by itself.
+  After the reboot the board starts by itself.
   On first start it shows a QR code. Scan it with your phone, or open:
 
       http://${IP:-<pi-address>}:8080
@@ -131,7 +131,7 @@ if [ "${WALLCAL_NO_REBOOT:-0}" = "1" ]; then
 else
   echo "Rebooting in 15 seconds... (press Ctrl+C to cancel)"
   sleep 15
-  echo "Rebooting now. This window will disconnect; the calendar appears in 1-2 minutes."
+  echo "Rebooting now. This window will disconnect; the board appears in 1-2 minutes."
   if ! sudo reboot; then
     warn "Couldn't reboot automatically. Please type:  sudo reboot"
   fi
