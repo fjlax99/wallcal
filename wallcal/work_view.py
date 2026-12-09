@@ -140,12 +140,12 @@ def build_today(meetings, cal_events, now):
             e["location"] = ""
             entries.append(e)
     for m in meetings:
-        if not (m["start"].date() <= today <= m["end"].date()):
+        first = m["start"].date()
+        last = (m["end"] - timedelta(microseconds=1)).date() if m["end"] > m["start"] else first
+        if not (first <= today <= last):
             continue
-        ev = {"title": m["title"], "all_day": False, "start": m["start"], "end": m["end"],
-              "first_day": m["start"].date(),
-              "last_day": (m["end"] - timedelta(microseconds=1)).date() if m["end"] > m["start"] else m["start"].date(),
-              "color": MEETING_COLOR}
+        ev = {"title": m["title"], "all_day": bool(m.get("all_day")), "start": m["start"], "end": m["end"],
+              "first_day": first, "last_day": last, "color": MEETING_COLOR}
         e = _day_entry(ev, today, now)
         e["location"] = m["location"]
         entries.append(e)

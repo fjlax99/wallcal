@@ -41,7 +41,9 @@ All examples below are fictional.
       "title": "Pre-bid walkthrough",             // required
       "start": "2026-12-09T11:00:00-05:00",       // required
       "end": "2026-12-09T12:00:00-05:00",
-      "location": "Job site"                      // optional
+      "location": "Job site",                     // optional
+      "all_day": false                            // optional; true = shows as "All day"
+                                                  // (start/end may then be plain dates)
     }
   ],
 

@@ -17,3 +17,6 @@ settings.json
 .env.*
 /work-feed.json
 /data/
+
+# Work feed exporter settings (live on the work computer, never in this repo)
+exporter/**/feed-config.json

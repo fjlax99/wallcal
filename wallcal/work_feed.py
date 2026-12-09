@@ -205,12 +205,15 @@ def _task(i, tz):
 
 
 def _meeting(i, tz):
-    start, _ = _when(i, "start", tz, True)
+    start, start_date_only = _when(i, "start", tz, True)
     end, _ = _when(i, "end", tz)
+    all_day = i.get("all_day") is True or start_date_only
+    if all_day and (end is None or end <= start):
+        end = start + timedelta(days=1)       # all-day: end is the next midnight
     if end is None or end < start:
         end = start
     return {"title": _text(i, "title", True), "start": start, "end": end,
-            "location": _text(i, "location")}
+            "location": _text(i, "location"), "all_day": all_day}
 
 
 def _reply(i, tz):

@@ -1,0 +1,35 @@
+{
+  "repo_dir": "%LOCALAPPDATA%\\WallCalFeed\\repo",
+  "feed_file": "work-feed.json",
+  "ssh_key": "%USERPROFILE%\\.ssh\\wallcal_feed_write",
+
+  "bids_file": "",
+  "bids_sheet": "",
+  "bids_columns": {
+    "project":  ["Project", "Project Name", "Job", "Job Name"],
+    "gc":       ["GC", "General Contractor", "Contractor", "Client"],
+    "due":      ["Due", "Due Date", "Bid Date", "Bid Due", "Due Date/Time"],
+    "due_time": ["Time", "Due Time", "Bid Time"],
+    "location": ["Location", "City", "Town"],
+    "addenda":  ["Addenda", "Addenda Count", "# Addenda", "Addendum"],
+    "status":   ["Status"],
+    "notes":    ["Notes", "Comments"]
+  },
+  "default_due_time": "14:00",
+  "skip_statuses": ["Submitted", "Won", "Lost", "No Bid", "Declined", "Awarded", "Cancelled", "Canceled"],
+
+  "include_meetings": true,
+  "include_tasks": true,
+  "include_flagged": true,
+  "include_replies": true,
+  "hide_private_meetings": true,
+
+  "days_back": 7,
+  "reply_category": "Reply",
+  "reply_auto": true,
+  "addenda_pattern": "\\baddend(um|a)\\b",
+  "quote_pattern": "\\b(quote|quotation|proposal)\\b",
+  "ignore_senders_pattern": "no-?reply|do-?not-?reply|notification|mailer-daemon|postmaster",
+  "max_emails_scanned": 400,
+  "max_items": 25
+}

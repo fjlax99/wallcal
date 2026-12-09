@@ -207,8 +207,9 @@ each connection and shows a ✓ or a ⚠️ message under it. The screen updates
 
 1. Something on your side (for example a scheduled job on your work computer that can
    already see your mail and calendar) writes a file called `work-feed.json` and pushes it
-   to a **private** GitHub repository. That job is not part of WallCal. The file format is in
-   [docs/work-feed.md](docs/work-feed.md).
+   to a **private** GitHub repository. For **Windows with classic Outlook** there's a ready-made
+   job: see [docs/work-exporter.md](docs/work-exporter.md) (bids come from your spreadsheet). Or
+   write your own; the file format is in [docs/work-feed.md](docs/work-feed.md).
 2. The Pi has its own **read-only** key for that one repository. Every 5 minutes it downloads
    the latest version (only the newest copy, no history) into `~/.local/share/wallcal/feed`
    and shows it. If GitHub can't be reached, it keeps showing the last good copy.
@@ -408,6 +409,7 @@ counted in the top bar ("2 item(s) skipped").
 | `wallcal/work_feed.py` | Work feed: deploy key, shallow clone/fetch over SSH, lenient parsing, staleness |
 | `wallcal/work_view.py` | Screen view model: bid countdowns and colors, task groups, today, inbox |
 | `docs/work-feed.md` | The `work-feed.json` format |
+| `exporter/windows/` | The work-computer job: `Setup-WorkFeed.ps1`, `Export-WorkFeed.ps1` (Outlook + bid spreadsheet → feed repo) |
 | `wallcal/display_control.py` | Rotation and HDMI power (Wayland `wlr-randr`/`wlopm`, X11 `xrandr`/`xset`) |
 | `wallcal/web/` | Phone setup page (Flask, port 8080) |
 | `systemd/` | User services: `wallcal` (screen) and `wallcal-web` (phone page), both auto-restart; `wallcal-update.timer` (nightly update) |

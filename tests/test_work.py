@@ -267,3 +267,48 @@ def test_git_ignores_personal_git_config(monkeypatch):
     assert "GIT_CONFIG_COUNT" not in env and "GIT_ASKPASS" not in env
     assert env["GIT_CONFIG_GLOBAL"] == os.devnull and env["GIT_CONFIG_NOSYSTEM"] == "1"
     assert "IdentitiesOnly=yes" in env["GIT_SSH_COMMAND"]
+
+
+def test_all_day_meetings():
+    """Outlook all-day items (out of office, holidays) show as 'All day', on that day only."""
+    feed = wf.parse(json.dumps({"generated_at": at(), "meetings": [
+        {"title": "Sample office holiday", "start": "2026-12-09", "all_day": True},
+        {"title": "Example trade show", "start": "2026-12-08T00:00:00-05:00",
+         "end": "2026-12-10T00:00:00-05:00", "all_day": True},
+        {"title": "Yesterday only", "start": "2026-12-08", "end": "2026-12-09", "all_day": True},
+        {"title": "Late call", "start": at(hours=2), "end": at(hours=3)},
+    ]}), TZ)
+    today = wv.build_today(feed["meetings"], [], NOW)
+    assert [(e["title"], e["time"]) for e in today] == [
+        ("Example trade show", "All day"), ("Sample office holiday", "All day"), ("Late call", "12 PM")]
+
+
+def test_windows_exporter_output_shape():
+    """The shape Export-WorkFeed.ps1 writes on Windows PowerShell 5.1: BOM-less UTF-8, \\u0027-style
+    escapes, date-only task dues, all-day meetings, optional fields left out. Nothing skipped."""
+    text = (
+        '{\r\n    "generated_at":  "2026-12-09T09:45:00-05:00",\r\n'
+        '    "bids":  [ { "project":  "Sample Library Renovation", "due":  "2026-12-11T14:00:00-05:00",'
+        ' "gc":  "Acme Builders", "location":  "Springfield", "addenda_count":  2, "status":  "Pricing" },'
+        ' { "project":  "Example Fire Station", "due":  "2026-12-18T10:00:00-05:00" } ],\r\n'
+        '    "tasks":  [ { "title":  "Send insurance cert", "list":  "Tasks", "source":  "todo",'
+        ' "due":  "2026-12-08", "importance":  "high" },'
+        ' { "title":  "RE: Bidder\\u0027s list", "list":  "Flagged email", "source":  "flagged_email" } ],\r\n'
+        '    "meetings":  [ { "title":  "Sample holiday", "start":  "2026-12-09", "end":  "2026-12-10", "all_day":  true },'
+        ' { "title":  "Pre-bid walkthrough", "start":  "2026-12-09T11:00:00-05:00",'
+        ' "end":  "2026-12-09T12:00:00-05:00", "location":  "Job site" } ],\r\n'
+        '    "replies_needed":  [ { "from":  "Pat Example", "subject":  "RFI 12 question",'
+        ' "received":  "2026-12-09T07:15:00-05:00", "project":  "Sample Library Renovation" } ],\r\n'
+        '    "addenda":  [ { "project":  "Sample Library Renovation", "received":  "2026-12-09T08:02:00-05:00",'
+        ' "number":  "3", "summary":  "Addendum 3 - Sample Library Renovation" } ],\r\n'
+        '    "quotes":  [ ]\r\n}'
+    )
+    feed = wf.parse(text, TZ)
+    assert feed["skipped"] == 0
+    view = wv.build_work_view(feed, [], NOW)
+    assert [b["project"] for b in view["bids"]] == ["Sample Library Renovation", "Example Fire Station"]
+    groups = {g["name"]: g for g in view["tasks"]}
+    assert groups["Tasks"]["items"][0]["overdue"] and groups["Tasks"]["items"][0]["star"]
+    assert groups["Flagged email"]["items"][0]["title"] == "RE: Bidder's list"
+    assert view["today"][0]["time"] == "All day"
+    assert view["inbox"]["replies"][0]["from"] == "Pat Example"
