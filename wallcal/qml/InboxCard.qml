@@ -9,7 +9,7 @@ Card {
     property real rowH1: 40 * s       // one line only
     function h(r) { return r.head ? headH : (r.sub ? rowH : rowH1) }
     title: "Replies & addenda"
-    color: "#DDF1E6"
+    color: "#E6ECE8"
 
     readonly property var rows: {
         var out = [], r = inbox.replies || [], a = inbox.addenda || [], q = inbox.quotes || [];
@@ -70,7 +70,7 @@ Card {
                     text: (modelData.head || "") + "  " + (modelData.count || "")
                     font.pixelSize: 24 * card.s
                     font.weight: Font.Bold
-                    color: "#2F6B4E"
+                    color: "#55695E"
                 }
                 Item {
                     visible: !modelData.head
@@ -81,7 +81,7 @@ Card {
                         y: 6 * card.s
                         text: modelData.icon || ""
                         font.pixelSize: 22 * card.s
-                        color: "#2F6B4E"
+                        color: "#55695E"
                     }
                     Text {
                         id: age
@@ -89,7 +89,7 @@ Card {
                         y: 8 * card.s
                         text: modelData.age || ""
                         font.pixelSize: 20 * card.s
-                        color: "#6E8A7A"
+                        color: "#7E8A83"
                     }
                     Text {
                         anchors.left: icon.right
@@ -110,7 +110,7 @@ Card {
                         elide: Text.ElideRight
                         text: modelData.sub || ""
                         font.pixelSize: 21 * card.s
-                        color: "#5C6B63"
+                        color: "#66706A"
                     }
                 }
             }
@@ -121,7 +121,7 @@ Card {
             verticalAlignment: Text.AlignVCenter
             text: "+ " + card.hidden + " more"
             font.pixelSize: 22 * card.s
-            color: "#2F6B4E"
+            color: "#55695E"
         }
     }
 }

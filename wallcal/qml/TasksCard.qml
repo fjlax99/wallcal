@@ -9,7 +9,7 @@ Card {
     property real headH: 50 * s
     property real rowH: 52 * s
     title: "To Do"
-    color: "#FFF4C9"
+    color: "#F2EEE1"
 
     // Flatten groups into header/item rows so we can cut cleanly at the bottom.
     readonly property var rows: {
@@ -72,14 +72,14 @@ Card {
                         text: (modelData.name === "Flagged email" ? "✉  " : "") + (modelData.name || "")
                         font.pixelSize: 26 * card.s
                         font.weight: Font.Bold
-                        color: "#7A6420"
+                        color: "#6E6650"
                     }
                     Text {
                         anchors.baseline: parent.children[0].baseline
                         text: modelData.overdue ? modelData.overdue + " overdue" : ""
                         font.pixelSize: 21 * card.s
                         font.weight: Font.DemiBold
-                        color: "#C2334B"
+                        color: "#A34F4F"
                     }
                 }
                 // task row
@@ -92,7 +92,7 @@ Card {
                         anchors.verticalCenter: parent.verticalCenter
                         color: "transparent"
                         border.width: 2.5 * card.s
-                        border.color: modelData.overdue ? "#D9485F" : "#B9A55E"
+                        border.color: modelData.overdue ? "#B86262" : "#BDB49A"
                     }
                     Text {
                         id: star
@@ -102,7 +102,7 @@ Card {
                         width: 26 * card.s
                         text: modelData.star ? "★" : ""
                         font.pixelSize: 24 * card.s
-                        color: "#E69B2E"
+                        color: "#B8955A"
                     }
                     Text {
                         id: due
@@ -111,7 +111,7 @@ Card {
                         text: modelData.due || ""
                         font.pixelSize: 22 * card.s
                         font.weight: modelData.overdue ? Font.Bold : Font.Normal
-                        color: modelData.overdue ? "#C2334B" : "#7A7262"
+                        color: modelData.overdue ? "#A34F4F" : "#7A7466"
                     }
                     Text {
                         anchors.left: star.right
@@ -121,7 +121,7 @@ Card {
                         elide: Text.ElideRight
                         text: modelData.title || ""
                         font.pixelSize: 27 * card.s
-                        color: modelData.overdue ? "#B52D45" : "#2E2A36"
+                        color: modelData.overdue ? "#A34F4F" : "#2E2A36"
                     }
                 }
             }
@@ -132,7 +132,7 @@ Card {
             verticalAlignment: Text.AlignVCenter
             text: "+ " + card.hidden + " more"
             font.pixelSize: 24 * card.s
-            color: "#7A6420"
+            color: "#6E6650"
         }
     }
 }

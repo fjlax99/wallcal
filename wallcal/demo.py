@@ -140,9 +140,9 @@ def load_work(backend):
     # A couple of "Outlook calendar" events, as if from a published .ics
     rel = lambda minutes: now + timedelta(minutes=minutes)
     backend._events = [
-        _ev("Office closed – holiday party", today, "#3BAA7A"),
-        _ev("Lunch with the estimating team", None, "#4A90E2", rel(-60), rel(-10)),
-        _ev("Plan room pickup", None, "#4A90E2", rel(130), rel(145)),
+        _ev("Office closed – holiday party", today, "#8FA89A"),
+        _ev("Lunch with the estimating team", None, "#8FA3BC", rel(-60), rel(-10)),
+        _ev("Plan room pickup", None, "#8FA3BC", rel(130), rel(145)),
     ]
     backend._shopping = {"items": []}
     backend._weather = {"temp": 42, "high": 48, "low": 31, "rain": 20, "desc": "Partly cloudy",

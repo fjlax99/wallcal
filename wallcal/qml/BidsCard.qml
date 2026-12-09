@@ -10,15 +10,15 @@ Card {
     property real rowGap: 14 * s
     property real moreH: 44 * s
     title: "Bids due"
-    color: "#FDE7DC"
+    color: "#F1EAE5"
 
     readonly property int fitAll: Math.max(1, Math.floor((body.height + rowGap) / (rowH + rowGap)))
     readonly property int fitWithMore: Math.max(1, Math.floor((body.height - moreH + rowGap) / (rowH + rowGap)))
     readonly property int showCount: bids.length <= fitAll ? bids.length : fitWithMore
     readonly property int overflow: bids.length - showCount
 
-    function barColor(u) { return u === "red" ? "#D9485F" : (u === "amber" ? "#E69B2E" : "#7FA7D9") }
-    function countColor(u) { return u === "red" ? "#C2334B" : (u === "amber" ? "#B86E00" : "#2E2A36") }
+    function barColor(u) { return u === "red" ? "#B86262" : (u === "amber" ? "#C49A55" : "#A9B4C4") }
+    function countColor(u) { return u === "red" ? "#A34F4F" : (u === "amber" ? "#94703A" : "#3A3642") }
 
     Text {
         parent: card
@@ -28,7 +28,7 @@ Card {
         visible: card.bids.length > 0
         text: card.bids.length + (card.bids.length === 1 ? " open bid" : " open bids")
         font.pixelSize: 24 * card.s
-        color: "#8A6A5C"
+        color: "#857A72"
     }
 
     EmptyState {
@@ -51,7 +51,7 @@ Card {
                 width: parent.width
                 height: card.rowH
                 radius: 22 * card.s
-                color: "#FFFFFF"
+                color: "#FBF9F7"
                 Rectangle {
                     id: bar
                     x: 14 * card.s
@@ -125,7 +125,7 @@ Card {
             leftPadding: 24 * card.s
             text: "+ " + card.overflow + (card.overflow === 1 ? " more bid" : " more bids")
             font.pixelSize: 26 * card.s
-            color: "#8A6A5C"
+            color: "#857A72"
         }
     }
 }

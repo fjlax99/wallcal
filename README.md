@@ -15,6 +15,10 @@ You set it up and add photos from your phone. There's no keyboard or mouse on th
 
 ![Landscape layout](docs/screen-landscape.png)
 
+It also has a **Work mode** for an office wall: bids due with live countdowns, To Do tasks,
+today's meetings, and emails waiting for a reply ([section 10](#10-work-mode)). It updates
+itself automatically ([section 11](#11-automatic-updates)).
+
 ---
 
 ## Contents
@@ -28,10 +32,11 @@ You set it up and add photos from your phone. There's no keyboard or mouse on th
 7. [Countdowns](#7-countdowns)
 8. [Adding shopping items with Alexa](#8-adding-shopping-items-with-alexa)
 9. [Night mode](#9-night-mode)
-10. [Updating later](#10-updating-later)
-11. [Troubleshooting](#11-troubleshooting)
-12. [Good to know](#12-good-to-know)
-13. [For tinkerers](#13-for-tinkerers)
+10. [Work mode](#10-work-mode)
+11. [Automatic updates](#11-automatic-updates)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Good to know](#13-good-to-know)
+14. [For tinkerers](#14-for-tinkerers)
 
 ---
 
@@ -317,7 +322,91 @@ also shifts by a few pixels every few minutes.
 
 ---
 
-## 10. Updating later
+## 10. Work mode
+
+Work mode turns the screen into an office board. Pick it under **Screen › Screen mode** on
+the phone page. Switch back to **Family** any time; your photos and shopping list are kept,
+just hidden.
+
+![Work mode](docs/screen-work.png)
+
+| Card | What it shows |
+|---|---|
+| **Bids due** (biggest) | Open bids, soonest first, with a live countdown ("2 days 4 hrs"), the GC, location, number of addenda and status. **Red** = due within 48 hours, **amber** = within 7 days. A bid disappears 1 day after its due time. |
+| **To Do** | Tasks grouped by list. Flagged emails get their own group (✉). Overdue tasks are **red**, high-importance tasks have a ★. |
+| **Today** | Meetings from the work feed, plus any calendars you added on the phone page (for example an Outlook calendar, see below). Duplicates are shown once. |
+| **Replies & addenda** | Emails waiting for your reply, new addenda and new quotes from the last 7 days. |
+| Top bar | Date, time and weather as usual, and a summary ("2 bids due within 48 hrs · 3 overdue"). |
+
+Night mode, the anti burn-in shift and the "Offline · updated …" notes work the same as in
+Family mode.
+
+### How the work data gets to the Pi
+
+**The Pi never signs in to Microsoft, Outlook, Azure or your work account.** Instead:
+
+```
+ work computer                      GitHub (PRIVATE repo)              Pi on the wall
+ a job you set up  ── pushes ──►   work-feed.json        ◄── reads ──  every 5 minutes,
+ (has your mail)                                                       read-only key
+```
+
+1. Something on your side (for example a scheduled job on your work computer that can
+   already see your mail and calendar) writes a file called `work-feed.json` and pushes it
+   to a **private** GitHub repository. That job is not part of WallCal. The file format is in
+   [docs/work-feed.md](docs/work-feed.md).
+2. The Pi has its own **read-only** key for that one repository. Every 5 minutes it downloads
+   the latest version (only the newest copy, no history) into `~/.local/share/wallcal/feed`
+   and shows it. If GitHub can't be reached, it keeps showing the last good copy.
+
+### Set it up
+
+1. **Make the private repo.** On github.com: **＋ › New repository**, any name (for example
+   `wallcal-feed`), choose **Private**, and create it. Point your job at it so `work-feed.json`
+   shows up in the repo.
+2. **Copy its SSH address.** On the repo page click the green **Code** button › **SSH** tab and
+   copy the address. It looks like `git@github.com:OWNER/REPO.git`.
+3. **On the phone page, under Work feed:**
+   1. Paste the address into **Feed repo**. Leave **File in the repo** as `work-feed.json`
+      unless your job puts it somewhere else (for example `feeds/work-feed.json`).
+   2. Tap **Create key**, then **Copy**.
+   3. On GitHub, open the repo › **Settings** › **Deploy keys** › **Add deploy key**. Title:
+      `WallCal (read-only)`. Paste the key. **Leave "Allow write access" unchecked.** Click
+      **Add key**.
+   4. Back on the phone page tap **Save settings**, then **Test connection**. You should see
+      ✓ *Connected*. If not, it shows git's exact error (see [Troubleshooting](#12-troubleshooting)).
+4. **Pick Work** under **Screen › Screen mode** and tap **Save settings**. The screen switches
+   within a few seconds and the first download takes a few more.
+5. **Set a PIN** (recommended). An office Wi-Fi is shared, so under **Phone page PIN** pick 4
+   to 12 digits. See [Good to know](#13-good-to-know).
+
+**Optional: an Outlook calendar.** If your company allows it, Outlook on the web can publish a
+calendar as an ICS link: ⚙️ **Settings › Calendar › Shared calendars › Publish a calendar**,
+choose **Can view all details**, **Publish**, and copy the **ICS** link. Add it on the phone
+page like any other calendar (under **Google Calendars › Add a calendar**; any `.ics` link
+works). Its events appear in **Today**. Many companies turn this off; then the meetings from
+the work feed are enough.
+
+### "Feed not updated since …"
+
+The top bar turns red with **Feed not updated since 9:40 AM** when the file's `generated_at`
+time is too old:
+
+- on weekdays between 8 AM and 6 PM: older than **3 hours**;
+- otherwise (nights and weekends): older than **36 hours**.
+
+That means the job on your side stopped pushing; the Pi is fine. If instead it says
+**Offline · updated …**, the Pi can't reach GitHub and is showing its last good copy.
+
+### Try it without a feed
+
+```bash
+python -m wallcal.app --demo work --windowed 1920x1080
+```
+
+shows the Work screen with made-up sample data.
+
+## 11. Automatic updates
 
 **Automatic (default):** every night around **3 AM**, while the screen is off, the Pi
 checks GitHub for a new version and installs it. You'll find a switch for this under
@@ -346,7 +435,7 @@ Your settings and photos are kept either way. To see the update history:
 journalctl --user -u wallcal-update --no-pager -n 50
 ```
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 **The screen shows the desktop, not the calendar.** Give it a minute after power-on. If it
 never appears, restart the app over SSH with:
@@ -383,22 +472,50 @@ reset in Google. Copy it again (see [Google Calendars](#google-calendars)).
 **No picture at all.** Check that the cable is in **HDMI0** (next to the power port) and that the
 monitor's input is set to **HDMI** (use the buttons on the monitor).
 
+**Work feed: "Permission denied (publickey)" or "Repository not found".** GitHub doesn't
+accept the Pi's key for that repo. Check the key is under **that repo's** Settings › Deploy
+keys (not your account's SSH keys, and not a different repo), and that the address is right.
+GitHub says "not found" for private repos it won't show you.
+
+**Work feed: "Host key verification failed".** GitHub's server key changed or something is
+in the way. If you trust the network, reset it with `rm ~/.config/wallcal/feed_known_hosts`
+and test again.
+
+**Work feed: "… isn't in the feed repo (yet)".** The repo is reachable but has no file at
+**File in the repo**. Check the name and folder, or wait for your job's first push.
+
+**Work feed: "isn't valid JSON".** The file in the repo is broken. The screen keeps the last
+good copy until a fixed one is pushed. Items with missing required fields are skipped and
+counted in the top bar ("2 item(s) skipped").
+
+**Forgot the phone page PIN.** Connect to the Pi (step 4A) and run:
+
+```bash
+~/wallcal/.venv/bin/python -m wallcal.web.server --clear-pin
+```
+
 **Restart everything:** unplug the Pi's power, wait 5 seconds, plug it back in.
 
 ---
 
-## 12. Good to know
+## 13. Good to know
 
-- **Privacy:** the phone page has **no password**. Anyone on your home Wi-Fi can open it, so
-  don't open port 8080 on your router to the internet. Your settings, including the Todoist
-  token, are stored on the Pi in `~/.config/wallcal/settings.json`.
+- **Privacy:** by default the phone page has **no password**: anyone on the same Wi-Fi can
+  open it. You can set a **PIN** on the phone page (recommended in Work mode). The PIN is
+  stored only as a salted hash, phones stay signed in for 90 days, changing it signs out the
+  other phones, and after 5 wrong tries it makes you wait a minute. Either way, don't open
+  port 8080 on your router to the internet. Your settings, including the Todoist token, are
+  stored on the Pi in `~/.config/wallcal/settings.json` (readable only by you).
+- **Work feed key:** `~/.config/wallcal/feed_key` (readable only by you). It is a deploy key
+  for one repository and can only read. To stop the Pi reading the feed, delete the key on
+  GitHub (repo › Settings › Deploy keys).
 - **Where things are stored:** photos in `~/.local/share/wallcal/photos`; the last good data
   (used offline and after a reboot) in `~/.local/share/wallcal/cache`.
 - **Time zone:** Eastern time (America/New_York).
 
 ---
 
-## 13. For tinkerers
+## 14. For tinkerers
 
 | Path | What it is |
 |---|---|
@@ -408,6 +525,9 @@ monitor's input is set to **HDMI** (use the buttons on the monitor).
 | `wallcal/calendar_source.py` | iCal download, recurring-event expansion, view model |
 | `wallcal/todoist_source.py` | Todoist API v1 (paginated) |
 | `wallcal/weather_source.py` | Open-Meteo geocoding and forecast |
+| `wallcal/work_feed.py` | Work feed: deploy key, shallow clone/fetch over SSH, lenient parsing, staleness |
+| `wallcal/work_view.py` | Work screen view model: bid countdowns and colors, task groups, today, inbox |
+| `docs/work-feed.md` | The `work-feed.json` format |
 | `wallcal/display_control.py` | Rotation and HDMI power (Wayland `wlr-randr`/`wlopm`, X11 `xrandr`/`xset`) |
 | `wallcal/web/` | Phone setup page (Flask, port 8080) |
 | `systemd/` | User services: `wallcal` (screen) and `wallcal-web` (phone page), both auto-restart; `wallcal-update.timer` (nightly update) |
@@ -418,6 +538,7 @@ Try the layout on any Linux/Mac computer with sample data:
 
 ```bash
 python -m wallcal.app --demo --windowed 1920x1080
+python -m wallcal.app --demo work --windowed 1920x1080
 ```
 
 Run the tests:
@@ -428,4 +549,5 @@ python -m pytest tests
 
 **Changing window sizes:** in `wallcal/qml/Main.qml`, the `l…` values (`lTodayW`, `lTodayH`,
 `lMiddleW`, `lMonthH`, `lHeaderH`, …) control the landscape layout and the `p…` values control
-portrait. They are in pixels for a 1920×1080 (or 1080×1920) screen.
+portrait. They are in pixels for a 1920×1080 (or 1080×1920) screen. The `w…` values
+(`wBidsW`, `wMiddleW`, `wTodayH`) size the Work layout.

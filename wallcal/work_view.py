@@ -7,7 +7,7 @@ RED_UNDER = timedelta(hours=48)
 AMBER_UNDER = timedelta(days=7)
 DROP_PAST_DUE_AFTER = timedelta(days=1)
 RECENT = timedelta(days=7)          # "new" addenda / quotes
-MEETING_COLOR = "#7B61D9"
+MEETING_COLOR = "#8E88A8"
 
 
 def _plural(n, word):

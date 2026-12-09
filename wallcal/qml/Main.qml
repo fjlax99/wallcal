@@ -112,6 +112,7 @@ Window {
         WeatherCard {
             id: weather
             s: root.s
+            color: root.work ? "#E6EBEE" : "#D8F0F5"
             w: root.wx
             x: root.m + page.innerW - width
             y: root.m
@@ -138,7 +139,7 @@ Window {
             width: root.landscape ? weather.x - root.gap - x : page.innerW
             height: root.landscape ? page.lHeaderH : page.pCountH
             radius: 34 * root.s
-            color: warn ? "#FBE1E5" : "#EEE9F6"
+            color: warn ? "#F1E2E2" : "#ECEAEF"
             Column {
                 anchors.centerIn: parent
                 width: parent.width - 40 * root.s
@@ -151,7 +152,7 @@ Window {
                           : (root.wk.feed_note || (root.wk.loaded ? feedPill.summary : "Work feed · waiting for first sync"))
                     font.pixelSize: (feedPill.warn ? 32 : 34) * root.s
                     font.weight: Font.Bold
-                    color: feedPill.warn ? "#B5475C" : root.ink
+                    color: feedPill.warn ? "#A34F4F" : root.ink
                 }
                 Text {
                     width: parent.width
@@ -160,7 +161,7 @@ Window {
                     visible: text !== ""
                     text: (root.wk.updated || "") + (root.wk.skipped ? "  ·  " + root.wk.skipped + " item(s) skipped" : "")
                     font.pixelSize: 22 * root.s
-                    color: feedPill.warn ? "#B5475C" : "#857E92"
+                    color: feedPill.warn ? "#A34F4F" : "#857E92"
                 }
             }
         }
@@ -273,6 +274,7 @@ Window {
             errorText: ""
             showUpcoming: false
             dropPastWhenFull: true
+            color: "#ECEAEF"
             rowH: 58 * root.s
             x: root.landscape ? bids.x + bids.width + root.gap : root.m
             y: root.landscape ? workPage.bodyY : bids.y + bids.height + root.gap
