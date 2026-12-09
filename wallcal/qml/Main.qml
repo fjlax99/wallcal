@@ -19,6 +19,8 @@ Window {
                                : Math.min(width / 1080, height / 1920)
     property real m: 28 * s
     property real gap: 20 * s
+    // Text and row scale inside the cards. Below 1 = smaller type, more items per card.
+    property real cs: s * 0.8
 
     property var wx: JSON.parse(backend.weatherJson)
     property var wk: JSON.parse(backend.workJson)
@@ -49,12 +51,12 @@ Window {
         readonly property real clockW: 540 * root.s
         readonly property real weatherW: 420 * root.s
         readonly property real bidsW: 740 * root.s       // left column
-        readonly property real middleW: 540 * root.s     // Today over Replies & addenda
-        readonly property real todayH: 400 * root.s
+        readonly property real middleW: 540 * root.s     // Today over To Do
+        readonly property real todayH: 200 * root.s
         // portrait (1080x1920)
         readonly property real pSummaryH: 100 * root.s
         readonly property real pBidsH: 720 * root.s
-        readonly property real pTodayH: 500 * root.s
+        readonly property real pTodayH: 250 * root.s
         readonly property real pLeftW: (innerW - root.gap) * 0.52
 
         // ---- clock & date ----
@@ -152,14 +154,14 @@ Window {
         }
 
         // ---- cards ----
-        // landscape: Bids (left, big) | Today over Replies & addenda | To Do
-        // portrait:  Bids on top, then Today / To Do side by side, Replies under Today
+        // landscape: Bids (left, big) | Today over To Do | Replies & addenda
+        // portrait:  Bids on top, then Today / Replies side by side, To Do under Today
         readonly property real bodyY: feedPill.y + feedPill.height + root.gap
         readonly property real bodyBottom: height - root.m
 
         BidsCard {
             id: bids
-            s: root.s
+            s: root.cs
             bids: root.wk.bids || []
             info: root.wk
             x: root.m
@@ -169,33 +171,33 @@ Window {
         }
         TodayCard {
             id: today
-            s: root.s
+            s: root.cs
             events: root.wk.today || []
             configured: true
             loaded: !!root.wk.loaded || !!root.wk.cal_loaded
             errorText: ""
             dropPastWhenFull: true
-            rowH: 58 * root.s
+            rowH: 58 * root.cs
             color: "#ECEAEF"
             x: root.landscape ? bids.x + bids.width + root.gap : root.m
             y: root.landscape ? page.bodyY : bids.y + bids.height + root.gap
             width: root.landscape ? page.middleW : page.pLeftW
             height: root.landscape ? page.todayH : page.pTodayH
         }
-        InboxCard {
-            id: inbox
-            s: root.s
-            inbox: root.wk.inbox || ({})
+        TasksCard {
+            id: tasks
+            s: root.cs
+            groups: root.wk.tasks || []
+            info: root.wk
             x: today.x
             y: today.y + today.height + root.gap
             width: today.width
             height: page.bodyBottom - y
         }
-        TasksCard {
-            id: tasks
-            s: root.s
-            groups: root.wk.tasks || []
-            info: root.wk
+        InboxCard {
+            id: inbox
+            s: root.cs
+            inbox: root.wk.inbox || ({})
             x: today.x + today.width + root.gap
             y: today.y
             width: root.m + page.innerW - x
