@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
 
-from . import cache, calendar_source, paths, settings as settings_mod, todoist_source, weather_source
+from . import (cache, calendar_source, paths, settings as settings_mod, todoist_source, weather_source,
+               work_feed, work_view)
 from .display_control import METHOD_LABELS, DisplayControl
 from .netinfo import local_ip
 
@@ -20,7 +21,9 @@ log = logging.getLogger(__name__)
 CALENDAR_EVERY_S = 120
 TODOIST_EVERY_S = 120
 WEATHER_EVERY_S = 30 * 60
-STALE_AFTER = {"calendar": 10 * 60, "shopping": 10 * 60, "weather": 90 * 60}
+WORK_EVERY_S = 5 * 60
+STALE_AFTER = {"calendar": 10 * 60, "shopping": 10 * 60, "weather": 90 * 60, "work": 20 * 60}
+SOURCES = ("calendar", "shopping", "weather", "work")
 
 
 def _hm(s):
@@ -47,6 +50,7 @@ class Backend(QObject):
     nightChanged = Signal()
     shiftChanged = Signal()
     settingsChanged = Signal()
+    workChanged = Signal()
     reshowWindow = Signal()
     _jobDone = Signal(str, object)
 
@@ -67,12 +71,15 @@ class Backend(QObject):
         self._ampm = ""
         self._date = ""
         self._events = []
-        self._status = {k: {"ok": None, "updated": None, "error": ""} for k in ("calendar", "shopping", "weather")}
+        self._status = {k: {"ok": None, "updated": None, "error": ""} for k in SOURCES}
         self._calendar_json = "{}"
         self._shopping_json = "{}"
         self._weather_json = "{}"
         self._shopping = None
         self._weather = None
+        self._feed = None            # parsed work feed
+        self._work_json = "{}"
+        self._mode_override = None   # --demo work
         self._photos = []
         self._photo_order = []
         self._ip = None
@@ -89,7 +96,7 @@ class Backend(QObject):
 
         if demo:
             from . import demo as demo_data
-            demo_data.load_into(self)
+            demo_data.load_into(self, demo if isinstance(demo, str) else "family")
         else:
             self._load_caches()
 
@@ -108,6 +115,7 @@ class Backend(QObject):
             self._every(CALENDAR_EVERY_S * 1000, lambda: self._start("calendar"))
             self._every(TODOIST_EVERY_S * 1000, lambda: self._start("shopping"))
             self._every(WEATHER_EVERY_S * 1000, lambda: self._start("weather"))
+            self._every(WORK_EVERY_S * 1000, lambda: self._start("work"))
             self._every(20_000, self._check_night)
             self._every(60_000, self._check_network)
             QTimer.singleShot(500, self._startup_display)
@@ -163,6 +171,14 @@ class Backend(QObject):
     @Property(int, notify=photosChanged)
     def photoCount(self):
         return len(self._photos)
+
+    @Property(str, notify=settingsChanged)
+    def screenMode(self):
+        return self._mode_override or self._settings["screen_mode"]
+
+    @Property(str, notify=workChanged)
+    def workJson(self):
+        return self._work_json
 
     @Property(int, notify=settingsChanged)
     def photoSeconds(self):
@@ -273,6 +289,18 @@ class Backend(QObject):
                   "updated": note, "stale": stale, "error": self._status["weather"]["error"]})
         self._set("_weather_json", json.dumps(w), self.weatherChanged)
 
+        note, stale = self._updated_note("work")
+        wv = work_view.build_work_view(self._feed, self._events, now)
+        feed_note = ""
+        if self._feed is not None:
+            feed_note = work_feed.stale_note(self._feed.get("generated_at"), now)
+        wv.update({"configured": bool(self._settings["feed_url"]) or self._demo,
+                   "loaded": self._feed is not None, "updated": note, "stale": stale,
+                   "error": self._status["work"]["error"], "feed_note": feed_note,
+                   "skipped": (self._feed or {}).get("skipped", 0),
+                   "cal_loaded": self._status["calendar"]["updated"] is not None or self._demo})
+        self._set("_work_json", json.dumps(wv), self.workChanged)
+
     def _set(self, attr, value, signal):
         if getattr(self, attr) != value:
             setattr(self, attr, value)
@@ -281,7 +309,7 @@ class Backend(QObject):
     # ------------------------------------------------------------------ refresh jobs
     @Slot()
     def refresh_all(self):
-        for name in ("calendar", "shopping", "weather"):
+        for name in SOURCES:
             self._start(name)
 
     def _start(self, name):
@@ -374,6 +402,30 @@ class Backend(QObject):
                 data, ts = None, None
             return {"payload": data, "updated": ts, "error": _friendly(e), "failed": True}
 
+    def _job_work(self, s):
+        url, rel = s["feed_url"], s["feed_path"]
+        if not url:
+            return {"text": None, "error": ""}
+        fname = f"work_{cache.key_for(url + '|' + rel)}.json"
+        try:
+            work_feed.sync(url)
+            text = work_feed.read_file(rel)
+            work_feed.parse(text, self._tz)   # only cache a file that parses
+            ts = cache.write_bytes(fname, text.encode("utf-8"))
+            return {"text": text, "updated": ts, "error": ""}
+        except Exception as e:
+            log.warning("work feed failed: %s", e)
+            body, ts = cache.read_bytes(fname)
+            return {"text": body.decode("utf-8") if body else None, "updated": ts,
+                    "error": _friendly(e), "failed": True}
+
+    def _set_feed_text(self, text):
+        try:
+            self._feed = work_feed.parse(text, self._tz) if text else None
+        except work_feed.FeedError as e:
+            log.warning("cached work feed unreadable: %s", e)
+            self._feed = None
+
     @Slot(str, object)
     def _on_job_done(self, name, result):
         if name.startswith("_night"):
@@ -391,6 +443,9 @@ class Backend(QObject):
             st["updated"] = result.get("updated")
         elif name == "weather":
             self._weather = result.get("payload")
+            st["updated"] = result.get("updated")
+        elif name == "work":
+            self._set_feed_text(result.get("text"))
             st["updated"] = result.get("updated")
         self._rebuild_views()
         self._write_status()
@@ -417,6 +472,11 @@ class Backend(QObject):
         data, ts = cache.read("weather")
         if data and data.get("_query") == s["location"] and s["location"]:
             self._weather, self._status["weather"]["updated"] = data, ts
+        if s["feed_url"]:
+            body, ts = cache.read_bytes(f"work_{cache.key_for(s['feed_url'] + '|' + s['feed_path'])}.json")
+            if body:
+                self._set_feed_text(body.decode("utf-8"))
+                self._status["work"]["updated"] = ts
 
     # ------------------------------------------------------------------ settings & photos
     def _check_settings_file(self):
@@ -543,6 +603,8 @@ class Backend(QObject):
 
 def _friendly(e):
     import requests
+    if isinstance(e, work_feed.FeedError):
+        return str(e)
     if isinstance(e, requests.ConnectionError):
         return "No internet connection"
     if isinstance(e, requests.Timeout):

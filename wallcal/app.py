@@ -32,14 +32,15 @@ def pick_font():
 
 def main():
     ap = argparse.ArgumentParser(description="WallCal wall calendar screen")
-    ap.add_argument("--demo", action="store_true", help="show sample data")
+    ap.add_argument("--demo", nargs="?", const="family", choices=("family", "work"),
+                    help="show sample data (family layout, or `--demo work`)")
     ap.add_argument("--windowed", metavar="WxH", help="run in a window instead of fullscreen")
     ap.add_argument("--screenshot", metavar="FILE", help="save a screenshot after a few seconds and quit")
     ap.add_argument("--selftest", action="store_true",
                     help="load the screen layout with sample data and exit 0 if it works (used by auto-update)")
     args = ap.parse_args()
     if args.selftest:
-        args.demo = True
+        args.demo = args.demo or "family"
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     paths.ensure_dirs()

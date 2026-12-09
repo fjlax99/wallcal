@@ -23,6 +23,10 @@ DEFAULTS = {
     "night_end": "06:00",
     "timezone": "America/New_York",
     "auto_update": True,              # nightly update check (scripts/auto-update.sh)
+    "screen_mode": "family",          # family | work
+    "feed_url": "",                   # work feed repo, SSH address (git@github.com:OWNER/REPO.git)
+    "feed_path": "work-feed.json",    # file inside that repo
+    "pin_hash": "",                   # phone page PIN (hashed); empty = no PIN
 }
 
 _lock = threading.Lock()
@@ -89,6 +93,11 @@ def normalize(data):
         out["photo_seconds"] = DEFAULTS["photo_seconds"]
     out["night_enabled"] = bool(out.get("night_enabled"))
     out["auto_update"] = bool(out.get("auto_update"))
+    if out.get("screen_mode") not in ("family", "work"):
+        out["screen_mode"] = "family"
+    out["feed_url"] = str(out.get("feed_url") or "").strip()[:300]
+    out["feed_path"] = str(out.get("feed_path") or "").strip().lstrip("/")[:200] or DEFAULTS["feed_path"]
+    out["pin_hash"] = str(out.get("pin_hash") or "")
     for key in ("night_start", "night_end"):
         val = str(out.get(key) or "")
         m = _TIME_RE.match(val)

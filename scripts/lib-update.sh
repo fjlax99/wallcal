@@ -32,12 +32,13 @@ wallcal_restart() {
   systemctl --user restart wallcal-web.service wallcal.service
 }
 
-# Load the screen layout off-screen with sample data. Exit 0 = it works.
+# Load both screen layouts (family and work) off-screen with sample data. Exit 0 = they work.
 wallcal_selftest() {
   local dir="$1" tmp rc
   tmp="$(mktemp -d)"
-  (cd "$dir" && WALLCAL_HOME="$tmp" QT_QPA_PLATFORM=offscreen \
-     timeout 180 "${WALLCAL_PY:-$dir/.venv/bin/python}" -m wallcal.app --selftest)
+  (cd "$dir" && export WALLCAL_HOME="$tmp" QT_QPA_PLATFORM=offscreen &&
+     timeout 180 "${WALLCAL_PY:-$dir/.venv/bin/python}" -m wallcal.app --selftest &&
+     timeout 180 "${WALLCAL_PY:-$dir/.venv/bin/python}" -m wallcal.app --selftest --demo work)
   rc=$?
   rm -rf "$tmp"
   return $rc

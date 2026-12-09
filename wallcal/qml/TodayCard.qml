@@ -10,6 +10,7 @@ Card {
     readonly property bool unreachable: configured && !loaded && errorText !== ""
     property real rowH: 70 * s
     property bool showUpcoming: true   // false when "Coming up" has its own card
+    property bool dropPastWhenFull: false  // work mode: hide finished meetings if space is short
     title: "Today"
     color: "#E8E1FA"
 
@@ -23,21 +24,28 @@ Card {
         anchors.bottomMargin: card.showUpcoming ? 14 * card.s : 0
         clip: true
         property int maxRows: Math.max(1, Math.floor(height / card.rowH))
-        property int overflow: card.events.length > maxRows ? card.events.length - (maxRows - 1) : 0
+        property var list: {
+            var ev = card.events;
+            if (!card.dropPastWhenFull || ev.length <= maxRows) return ev;
+            var out = [];
+            for (var i = 0; i < ev.length; i++) if (!ev[i].past) out.push(ev[i]);
+            return out;
+        }
+        property int overflow: list.length > maxRows ? list.length - (maxRows - 1) : 0
 
         EmptyState {
             s: card.s
-            visible: card.events.length === 0
+            visible: todayArea.list.length === 0
             emoji: card.unreachable ? "⚠️" : (card.configured ? "🌤️" : "📅")
             headline: card.unreachable ? "Can't reach your calendar"
-                      : (card.configured ? (card.loaded ? "Nothing scheduled today" : "Loading calendar…") : "No calendars yet")
+                      : (card.configured ? (card.loaded ? (card.events.length ? "Nothing else today" : "Nothing scheduled today") : "Loading calendar…") : "No calendars yet")
             detail: card.unreachable ? card.errorText
                     : (card.configured ? (card.loaded ? "Enjoy the free time!" : "") : "Add your Google Calendar on the phone setup page")
         }
         Column {
             width: parent.width
             Repeater {
-                model: todayArea.overflow > 0 ? card.events.slice(0, todayArea.maxRows - 1) : card.events
+                model: todayArea.overflow > 0 ? todayArea.list.slice(0, todayArea.maxRows - 1) : todayArea.list
                 Item {
                     width: parent.width
                     height: card.rowH
