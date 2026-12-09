@@ -158,15 +158,24 @@ if (Test-Path -LiteralPath $Config) {
     $cfg = Get-Content -LiteralPath (Join-Path $AppDir 'feed-config.example.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 }
 $current = "$($cfg.bids_file)"
-while (-not $BidsFile) {
-    $hint = ''
-    if ($current) { $hint = " [Enter = $current]" }
+$repoCsv = Join-Path $RepoDir 'bids.csv'
+if (-not $BidsFile) {
+    $hint = ' [Enter = use bids.csv in the feed repo]'
+    if ($current) { $hint = " [Enter = $current, or type REPO for bids.csv in the feed repo]" }
     Say '  Tip: in File Explorer, Shift + right-click the file > "Copy as path", then paste here.'
-    $BidsFile = (Read-Host "  Full path of the bid list (.xlsx or .csv)$hint").Trim().Trim('"')
-    if (-not $BidsFile -and $current) { $BidsFile = $current }
-    if ($BidsFile -and -not (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($BidsFile)))) {
-        Say "  Can't find $BidsFile" 'Red'; $BidsFile = ''
+    Say '  Or leave it blank to use bids.csv kept in the feed repo (it is pulled before every export).'
+    while ($true) {
+        $BidsFile = (Read-Host "  Full path of the bid list (.xlsx or .csv)$hint").Trim().Trim('"')
+        if (-not $BidsFile) { $BidsFile = $current }
+        if ($BidsFile -eq 'REPO') { $BidsFile = '' }
+        if (-not $BidsFile) { break }
+        if (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($BidsFile))) { break }
+        Say "  Can't find $BidsFile" 'Red'
     }
+}
+if (-not $BidsFile) {
+    if (Test-Path -LiteralPath $repoCsv) { Say "  Using the feed repo's bids.csv: $repoCsv" }
+    else { Say "  Using the feed repo's bids.csv (not there yet; bids will be empty until it is added)." 'Yellow' }
 }
 $cfg.bids_file = $BidsFile
 ($cfg | ConvertTo-Json -Depth 6) | Set-Content -LiteralPath $Config -Encoding UTF8

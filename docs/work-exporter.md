@@ -14,7 +14,7 @@ Azure, asks for no Microsoft password, and sends nothing anywhere except your pr
 
 | Board card | Where it comes from |
 |---|---|
-| **Bids due** | Your bid spreadsheet (`.xlsx`, `.xlsm`, `.xls` or `.csv`). Needs a header row with **Project** and **Due** (or **Bid Date**). Uses **GC**, **Time**, **Location**, **Addenda**, **Status** and **Notes** if present. Rows whose Status is Submitted, Won, Lost, No Bid, Declined, Awarded or Cancelled are left out. If the due date has no time, it uses **2:00 PM** (`default_due_time`). |
+| **Bids due** | Your bid spreadsheet (`.xlsx`, `.xlsm`, `.xls` or `.csv`). If `bids_file` is blank, it reads `bids.csv` from the feed repo folder instead (pulled before each export, so it can be kept up to date from anywhere). Needs a header row with **Project** and **Due** (or **Bid Date**). Uses **GC**, **Time**, **Location**, **Addenda**, **Status** and **Notes** if present. Rows whose Status is Submitted, Won, Lost, No Bid, Declined, Awarded or Cancelled are left out. If the due date has no time, it uses **2:00 PM** (`default_due_time`). |
 | **To Do** | Outlook **Tasks** and their subfolders (your Microsoft To Do lists), unfinished only; plus **flagged emails** in the Inbox and its subfolders. |
 | **Today** | Today's Outlook calendar. Cancelled meetings are skipped; private ones show as "Private appointment". |
 | **Replies needed** | Inbox emails from the last 7 days that you were sent directly, haven't replied to or forwarded, and that ask a question (a `?` in the subject or the new part of the message). To force one onto the board, give it the Outlook category **Reply**. To use only the category, set `reply_auto` to `false`. |
@@ -44,7 +44,7 @@ default options), and the private feed repo on GitHub with a README in it.
      and **tick "Allow write access"**. (This is a different key from the Pi's, which stays
      read-only.) Never add it to the public `wallcal` repo.
    - ask for the feed repo's SSH address (`git@github.com:YOURNAME/wallcal-feed.git`);
-   - ask for the bid spreadsheet's path (Shift + right-click it › **Copy as path**);
+   - ask for the bid spreadsheet's path (Shift + right-click it › **Copy as path**), or press Enter to use `bids.csv` in the feed repo;
    - do a test run and show you the file before anything is sent;
    - push it and create the **WallCal work feed** scheduled task (every 15 minutes).
 

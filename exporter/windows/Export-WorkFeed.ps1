@@ -190,6 +190,11 @@ function Parse-Due($v, $timeV, [TimeSpan]$defaultTime) {
 function Read-Bids($cfg) {
     $path = Expand-Path (Get-Setting $cfg 'bids_file' '')
     $out = New-Object System.Collections.ArrayList
+    if (-not $path) {
+        # No spreadsheet chosen: use bids.csv kept in the feed repo (e.g. maintained from tagged emails).
+        $repoDir = Expand-Path (Get-Setting $cfg 'repo_dir' '')
+        if ($repoDir) { $path = Join-Path $repoDir 'bids.csv' }
+    }
     if (-not $path) { Write-Log 'Bids: no bids_file set in the settings, skipping bids.'; return ,$out }
     if (-not (Test-Path -LiteralPath $path)) { Write-Log "Bids: can't find $path"; return ,$out }
 
