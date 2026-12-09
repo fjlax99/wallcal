@@ -133,7 +133,7 @@ Window {
 
         BidsCard {
             id: bids
-            s: root.cs
+            s: root.s * 0.75     // a bit smaller than the other cards so 6 bids fit
             bids: root.wk.bids || []
             info: root.wk
             x: root.m
