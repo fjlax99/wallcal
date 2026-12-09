@@ -186,6 +186,15 @@ def feed_key():
     return jsonify({"ok": True, "public_key": key})
 
 
+@app.get("/feed-key.txt")
+def feed_key_text():
+    """The public key as plain text, easy to copy on a computer (behind the PIN like the rest)."""
+    key = work_feed.public_key()
+    if not key:
+        return "No key yet. Tap Create key on the phone page first.\n", 404, {"Content-Type": "text/plain"}
+    return key + "\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.post("/api/feed/test")
 def feed_test():
     """Check the Pi can read the feed repo with its key. Shows git's own error when it can't."""

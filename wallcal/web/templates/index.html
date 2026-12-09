@@ -85,6 +85,9 @@
         <button class="btn small" id="keyCopy" type="button">📋 Copy</button>
         <button class="btn light small" id="keyReplace" type="button">Make a new key</button>
       </div>
+      <p class="hint">Doing the GitHub step on a computer? Open
+        <a href="/feed-key.txt" target="_blank">/feed-key.txt</a> on this page's address there and copy the one line.
+        It must start with <code>ssh-ed25519 AAAA</code> and be a single line.</p>
       <ol class="hint" style="padding-left:20px">
         <li>On GitHub, open the feed repo › <b>Settings</b> › <b>Deploy keys</b> › <b>Add deploy key</b>.</li>
         <li>Title: <code>WallCal (read-only)</code>. Paste the key above into <b>Key</b>.</li>
@@ -285,11 +288,28 @@ async function createKey(replace) {
   if (j.ok) { showKey(j.public_key); toast("Key ready ✓"); } else setMsg($("feedMsg"), {ok: false, message: j.error});
 }
 
+// The phone page is plain http://, where phones block navigator.clipboard, and iPhones can't
+// select text in a read-only box. So copy from a temporary editable box and only say
+// "Copied" when it really worked; otherwise select the key for a manual long-press copy.
 async function copyKey() {
+  const key = $("feed_key").value.trim();
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(key); ok = true; } catch (e) {}
+  }
+  if (!ok) {
+    const tmp = document.createElement("textarea");
+    tmp.value = key;
+    tmp.setAttribute("style", "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px");
+    document.body.appendChild(tmp);
+    tmp.focus(); tmp.select(); tmp.setSelectionRange(0, key.length);
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    tmp.remove();
+  }
+  if (ok) { toast("Copied ✓"); return; }
   const t = $("feed_key");
-  try { await navigator.clipboard.writeText(t.value); }
-  catch (e) { t.focus(); t.select(); t.setSelectionRange(0, 99999); document.execCommand("copy"); }
-  toast("Copied ✓");
+  t.removeAttribute("readonly"); t.focus(); t.setSelectionRange(0, key.length); t.setAttribute("readonly", "");
+  toast("Couldn't copy automatically. Press and hold the key, then Copy.");
 }
 
 async function testFeed() {

@@ -106,6 +106,9 @@ def test_feed_key_endpoint(client):
     assert client.get("/api/settings").get_json()["feed_key"] == j["public_key"]
     key = paths.CONFIG_DIR / "feed_key"
     assert oct(key.stat().st_mode & 0o777) == "0o600"
+    txt = client.get("/feed-key.txt")
+    assert txt.status_code == 200 and txt.data.decode().strip() == j["public_key"]
+    assert "\n" not in j["public_key"] and len(j["public_key"].split()) == 3
     # asking again keeps the same key unless replace is requested
     assert client.post("/api/feed/key").get_json()["public_key"] == j["public_key"]
     assert client.post("/api/feed/key", json={"replace": True}).get_json()["public_key"] != j["public_key"]
