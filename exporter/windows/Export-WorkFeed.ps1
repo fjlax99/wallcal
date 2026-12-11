@@ -204,8 +204,11 @@ function Read-Bids($cfg) {
     $cols = Get-Setting $cfg 'bids_columns' $null
     $first = $rows[0]
     $map = @{}
-    foreach ($field in 'project', 'gc', 'due', 'due_time', 'location', 'addenda', 'status', 'notes') {
+    foreach ($field in 'project', 'gc', 'due', 'due_time', 'location', 'addenda', 'status', 'notes', 'rfi_due', 'match') {
         $aliases = @($field)
+        if ($field -eq 'due_time') { $aliases = @('due_time', 'Time', 'Due Time', 'Bid Time') }
+        if ($field -eq 'rfi_due') { $aliases = @('RFI Due', 'RFIs Due', 'RFI Deadline') }
+        if ($field -eq 'match') { $aliases = @('Match', 'Keywords', 'Match Words') }
         if ($cols -and $cols.PSObject.Properties[$field]) { $aliases = @($cols.$field) }
         $map[$field] = Find-Column $first $aliases
     }
@@ -236,6 +239,17 @@ function Read-Bids($cfg) {
         }
         if ($status) { $bid.status = $status }
         if ($map['notes']) { $notes = "$($r[$map['notes']])".Trim(); if ($notes) { $bid.notes = $notes } }
+        if ($map['rfi_due']) {
+            $rfi = Parse-Due $r[$map['rfi_due']] $null ([TimeSpan]::Parse('12:00'))
+            if ($null -ne $rfi) { $bid.rfi_due = To-Iso $rfi }
+        }
+        # Extra phrases that identify this bid in email (";"-separated). Used for matching only,
+        # removed before the feed is written.
+        $keys = @($project)
+        if ($map['match']) {
+            $keys += @("$($r[$map['match']])" -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_.Length -ge 4 })
+        }
+        $bid._keys = $keys
         [void]$out.Add($bid)
     }
     if ($bad) { Write-Log "Bids: skipped $bad row(s) with no readable due date." }
@@ -324,8 +338,16 @@ function Get-Flagged($ns, $cfg) {
     return ,$out
 }
 
-function Match-Project([string]$text, $projects) {
-    foreach ($p in $projects) { if ($p -and $text.IndexOf($p, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $p } }
+function New-Matchers($bids) {
+    # (phrase, project) pairs, longest phrase first so the most specific one wins
+    $list = New-Object System.Collections.ArrayList
+    foreach ($b in $bids) { foreach ($k in @($b._keys)) { if ($k) { [void]$list.Add(@{ key = "$k"; project = $b.project }) } } }
+    return @($list | Sort-Object { $_.key.Length } -Descending)
+}
+
+function Match-Project([string]$text, $matchers) {
+    if (-not $text) { return '' }
+    foreach ($m in $matchers) { if ($text.IndexOf($m.key, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $m.project } }
     return ''
 }
 
@@ -365,23 +387,6 @@ function Scan-Inbox($ns, $cfg, $projects) {
         if (($sender + ' ' + $senderAddr) -match $ignorePat) { Release-Com $m; continue }
         $project = Match-Project ($subject) $projects
 
-        if ($subject -match $addPat) {
-            $num = ''
-            if ($subject -match 'addend(?:um|a)\s*(?:no\.?|number|#)?\s*(\d+)') { $num = $Matches[1] }
-            $proj = $project; if (-not $proj) { $proj = $subject }
-            $key = ($proj + '|' + $num).ToLowerInvariant()
-            if (-not $seenAdd.ContainsKey($key) -and $addenda.Count -lt $maxItems) {
-                $seenAdd[$key] = $true
-                $a = [ordered]@{ project = $proj; received = (To-Iso $received) }
-                if ($num) { $a.number = $num }
-                if ($project) { $a.summary = $subject }
-                [void]$addenda.Add($a)
-            }
-        } elseif ($subject -match $quotePat -and $quotes.Count -lt $maxItems) {
-            $q = [ordered]@{ project = $(if ($project) { $project } else { $subject }); from = $sender; received = (To-Iso $received) }
-            [void]$quotes.Add($q)
-        }
-
         if ($includeReplies -and $replies.Count -lt $maxItems -and $sender -and $sender -ne $me) {
             $cats = "$(Get-Com $m 'Categories')"
             $wanted = $false
@@ -407,6 +412,75 @@ function Scan-Inbox($ns, $cfg, $projects) {
         Release-Com $m
     }
     return @{ replies = $replies; addenda = $addenda; quotes = $quotes }
+}
+
+function Scan-BidMail($ns, $cfg, $matchers) {
+    # Quotes and addenda for bids on the board, over the last few weeks of the Inbox.
+    # An email counts only if it names one of the bids (project name or a Match phrase).
+    $quotes  = New-Object System.Collections.ArrayList
+    $addenda = New-Object System.Collections.ArrayList
+    if (@($matchers).Count -eq 0) { return @{ quotes = $quotes; addenda = $addenda } }
+    $days = [int](Get-Setting $cfg 'bid_mail_days_back' 45)
+    $maxScan = [int](Get-Setting $cfg 'bid_mail_max_scanned' 1500)
+    $addPat = Get-Setting $cfg 'addenda_pattern' '\baddend(um|a)\b'
+    $quotePat = Get-Setting $cfg 'quote_pattern' '\b(quote|quotation|proposal|pricing)\b|quote\s*#'
+    $notQuotePat = Get-Setting $cfg 'not_quote_pattern' 'invitation|\binvite|bid notice|\bITB\b|reminder|left to submit|status update|\bRFIs?\b|addend'
+    $ignorePat = Get-Setting $cfg 'ignore_senders_pattern' 'no-?reply|notification'
+    $me = "$(Get-Com $ns.CurrentUser 'Name')".Trim()
+
+    $inbox = $ns.GetDefaultFolder(6)
+    $since = (Get-Date).Date.AddDays(-$days)
+    $items = $inbox.Items.Restrict("[ReceivedTime] >= '" + (To-OutlookDate $since) + "'")
+    $items.Sort('[ReceivedTime]', $true)
+    $seenQ = @{}; $seenA = @{}; $n = 0
+    foreach ($m in $items) {
+        if (++$n -gt $maxScan) { break }
+        try {
+            if ((Get-Com $m 'Class') -ne 43) { continue }
+            $subjectRaw = "$(Get-Com $m 'Subject')"
+            $subject = Clean-Subject $subjectRaw
+            $sender = "$(Get-Com $m 'SenderName')".Trim()
+            $senderAddr = "$(Get-Com $m 'SenderEmailAddress')"
+            if (-not $sender -or ($me -and $sender -eq $me)) { continue }
+            $received = Get-Com $m 'ReceivedTime'
+
+            if ($subject -match $addPat) {
+                $project = Match-Project $subject $matchers
+                if ($project) {
+                    $num = ''
+                    if ($subject -match 'addend(?:um|a)\s*(?:no\.?|number|#)?\s*(\d+)') { $num = $Matches[1] }
+                    $key = ($project + '|' + $num).ToLowerInvariant()
+                    if (-not $seenA.ContainsKey($key)) {
+                        $seenA[$key] = $true
+                        $a = [ordered]@{ project = $project; received = (To-Iso $received); summary = $subject }
+                        if ($num) { $a.number = $num }
+                        [void]$addenda.Add($a)
+                    }
+                }
+                continue
+            }
+
+            # Quotes: from a person (not a bidding portal), not an invite/reminder, naming a bid.
+            if (($sender + ' ' + $senderAddr) -match $ignorePat) { continue }
+            if ($subject -match $notQuotePat) { continue }
+            $project = Match-Project $subject $matchers
+            $isQuote = $subject -match $quotePat
+            if (-not ($project -and $isQuote)) {
+                # Only open the body when it could be a quote: an attachment or a quote word in the subject.
+                if (-not ($isQuote -or (Get-Com $m 'Attachments').Count -gt 0)) { continue }
+                $body = "$(Get-Com $m 'Body')"
+                if ($body.Length -gt 1500) { $body = $body.Substring(0, 1500) }
+                if (-not $project) { $project = Match-Project $body $matchers }
+                if (-not $isQuote) { $isQuote = $body -match $quotePat }
+            }
+            if (-not ($project -and $isQuote)) { continue }
+            $key = ($project + '|' + $sender).ToLowerInvariant()
+            if ($seenQ.ContainsKey($key) -or $quotes.Count -ge 300) { continue }
+            $seenQ[$key] = $true
+            [void]$quotes.Add([ordered]@{ project = $project; from = $sender; received = (To-Iso $received) })
+        } finally { Release-Com $m }
+    }
+    return @{ quotes = $quotes; addenda = $addenda }
 }
 
 # ----------------------------------------------------------------------------- git
@@ -439,7 +513,7 @@ try {
     $warnings = New-Object System.Collections.ArrayList
     $bids = New-Object System.Collections.ArrayList
     try { $bids = Read-Bids $cfg } catch { [void]$warnings.Add("bids: $($_.Exception.Message)") }
-    $projects = @($bids | ForEach-Object { $_.project } | Sort-Object { $_.Length } -Descending)
+    $matchers = New-Matchers $bids
 
     $ol = New-Object -ComObject Outlook.Application
     $ns = $ol.GetNamespace('MAPI')
@@ -456,7 +530,13 @@ try {
     if (Get-Setting $cfg 'include_flagged' $true) {
         try { foreach ($t in (Get-Flagged $ns $cfg)) { [void]$tasks.Add($t) } } catch { [void]$warnings.Add("flagged: $($_.Exception.Message)") }
     }
-    try { $inbox = Scan-Inbox $ns $cfg $projects } catch { [void]$warnings.Add("inbox: $($_.Exception.Message)") }
+    try { $inbox = Scan-Inbox $ns $cfg $matchers } catch { [void]$warnings.Add("inbox: $($_.Exception.Message)") }
+    try {
+        $bidMail = Scan-BidMail $ns $cfg $matchers
+        $inbox.quotes = $bidMail.quotes
+        $inbox.addenda = $bidMail.addenda
+    } catch { [void]$warnings.Add("bid mail: $($_.Exception.Message)") }
+    foreach ($b in $bids) { if ($b.Contains('_keys')) { $b.Remove('_keys') } }
 
     # Bids without an Addenda column: count addenda emails that name the project.
     foreach ($b in $bids) {

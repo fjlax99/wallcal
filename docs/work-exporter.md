@@ -14,12 +14,12 @@ Azure, asks for no Microsoft password, and sends nothing anywhere except your pr
 
 | Board card | Where it comes from |
 |---|---|
-| **Bids due** | Your bid spreadsheet (`.xlsx`, `.xlsm`, `.xls` or `.csv`). If `bids_file` is blank, it reads `bids.csv` from the feed repo folder instead (pulled before each export, so it can be kept up to date from anywhere). Needs a header row with **Project** and **Due** (or **Bid Date**). Uses **GC**, **Time**, **Location**, **Addenda**, **Status** and **Notes** if present. Rows whose Status is Submitted, Won, Lost, No Bid, Declined, Awarded or Cancelled are left out. If the due date has no time, it uses **2:00 PM** (`default_due_time`). |
+| **Bids due** | Your bid spreadsheet (`.xlsx`, `.xlsm`, `.xls` or `.csv`). If `bids_file` is blank, it reads `bids.csv` from the feed repo folder instead (pulled before each export, so it can be kept up to date from anywhere). Needs a header row with **Project** and **Due** (or **Bid Date**). Uses **GC**, **Time**, **Location**, **Addenda**, **Status**, **Notes**, **RFI Due** and **Match** if present. **Match** holds extra phrases (separated by `;`) that identify the bid in email, e.g. `Sample Library;Media Ctr`. Rows whose Status is Submitted, Won, Lost, No Bid, Declined, Awarded or Cancelled are left out. If the due date has no time, it uses **2:00 PM** (`default_due_time`). |
 | **To Do** | Outlook **Tasks** and their subfolders (your Microsoft To Do lists), unfinished only; plus **flagged emails** in the Inbox and its subfolders. |
 | **Today** | Today's Outlook calendar. Cancelled meetings are skipped; private ones show as "Private appointment". |
 | **Replies needed** | Inbox emails from the last 7 days that you were sent directly, haven't replied to or forwarded, and that ask a question (a `?` in the subject or the new part of the message). To force one onto the board, give it the Outlook category **Reply**. To use only the category, set `reply_auto` to `false`. |
-| **New addenda** | Inbox emails from the last 7 days with "addendum" or "addenda" in the subject. The project is matched against your bid list. If your spreadsheet has no Addenda column, these are counted per bid. |
-| **New quotes** | Inbox emails from the last 7 days with "quote", "quotation" or "proposal" in the subject. |
+| **Addenda** (Bid coverage card) | Inbox emails from the last 45 days (`bid_mail_days_back`) with "addendum" or "addenda" in the subject that name a bid on the list (its project name or a Match phrase). The latest addendum number shows per bid. |
+| **Quotes** (Bid coverage card) | Inbox emails from the last 45 days from a person (not a bidding portal) that name a bid on the list and say quote, proposal or pricing in the subject or the start of the email. Invites, reminders and RFI notices are skipped. Each sender counts once per bid. |
 
 ## Setup (about 10 minutes)
 

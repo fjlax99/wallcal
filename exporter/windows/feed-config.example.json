@@ -13,7 +13,9 @@
     "location": ["Location", "City", "Town"],
     "addenda":  ["Addenda", "Addenda Count", "# Addenda", "Addendum"],
     "status":   ["Status"],
-    "notes":    ["Notes", "Comments"]
+    "notes":    ["Notes", "Comments"],
+    "rfi_due":  ["RFI Due", "RFIs Due", "RFI Deadline"],
+    "match":    ["Match", "Keywords"]
   },
   "default_due_time": "14:00",
   "skip_statuses": ["Submitted", "Won", "Lost", "No Bid", "Declined", "Awarded", "Cancelled", "Canceled"],
@@ -28,7 +30,8 @@
   "reply_category": "Reply",
   "reply_auto": true,
   "addenda_pattern": "\\baddend(um|a)\\b",
-  "quote_pattern": "\\b(quote|quotation|proposal)\\b",
+  "quote_pattern": "\\b(quote|quotation|proposal|pricing)\\b|quote\\s*#",
+  "bid_mail_days_back": 45,
   "ignore_senders_pattern": "no-?reply|do-?not-?reply|notification|mailer-daemon|postmaster",
   "max_emails_scanned": 400,
   "max_items": 25

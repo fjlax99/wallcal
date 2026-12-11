@@ -21,6 +21,7 @@ All examples below are fictional.
       "due": "2026-12-11T14:00:00-05:00",         // required, ISO-8601
       "location": "Springfield",                  // optional
       "addenda_count": 2,                         // optional, integer
+      "rfi_due": "2026-03-10T12:00:00-05:00",     // optional, RFI deadline
       "status": "Pricing",                        // optional, short text
       "notes": "Alternate 2 required"             // optional
     }
@@ -95,7 +96,8 @@ All examples below are fictional.
 | `bids` | **Bids due** card, soonest first, with a live countdown ("2 days 4 hrs"). **Red** when due in under 48 hours (or past due), **gold** under 7 days. Past-due bids drop off one day after their due time. |
 | `tasks` | **To Do** card, grouped by `list`; `flagged_email` tasks form their own group. Overdue in red first, ★ for `importance: high`. |
 | `meetings` | **Today** card, merged with today's events from any iCal calendars set up on the phone page. A meeting in both shows once. |
-| `replies_needed`, `addenda`, `quotes` | **Inbox** card: replies needed, plus addenda and quotes received in the last 7 days. |
+| `addenda`, `quotes` | **Bid coverage** card: for each open bid, who has quoted it (quotes whose `project` equals the bid's), the latest addendum number and the RFI deadline. |
+| `replies_needed` | Not shown on the board (kept for compatibility). |
 | `generated_at` | If older than **3 hours** on a weekday between 8 AM and 6 PM (or older than **36 hours** otherwise), the screen shows a small "Feed not updated since …" note. |
 
 The Pi checks the repo every **5 minutes** (paused during night mode) and keeps the last

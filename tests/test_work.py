@@ -312,3 +312,35 @@ def test_windows_exporter_output_shape():
     assert groups["Flagged email"]["items"][0]["title"] == "RE: Bidder's list"
     assert view["today"][0]["time"] == "All day"
     assert view["inbox"]["replies"][0]["from"] == "Pat Example"
+
+
+def test_bid_coverage():
+    tz = ZoneInfo("America/New_York")
+    now = datetime(2026, 3, 2, 9, 0, tzinfo=tz)
+    feed = wf.parse(json.dumps({
+        "bids": [
+            {"project": "Sample Library", "due": "2026-03-04T14:00:00-05:00", "addenda_count": 1,
+             "rfi_due": "2026-03-01T12:00:00-05:00"},
+            {"project": "Example Hall", "due": "2026-03-05T14:00:00-05:00",
+             "rfi_due": "2026-03-03T12:00:00-05:00"},
+            {"project": "Far Away Pavilion", "due": "2026-04-30T14:00:00-05:00"},
+            {"project": "Old Job", "due": "2026-02-01T14:00:00-05:00"},
+        ],
+        "quotes": [
+            {"project": "Sample Library", "from": "Acme Air", "received": "2026-02-27T10:00:00-05:00"},
+            {"project": "Sample Library", "from": "Demo Controls", "received": "2026-02-28T10:00:00-05:00"},
+            {"project": "sample library", "from": "Acme Air", "received": "2026-03-01T10:00:00-05:00"},
+            {"project": "Not On Board", "from": "Someone", "received": "2026-03-01T10:00:00-05:00"},
+        ],
+        "addenda": [
+            {"project": "Sample Library", "number": "3", "received": "2026-02-28T10:00:00-05:00"},
+            {"project": "Sample Library", "number": "2", "received": "2026-02-27T10:00:00-05:00"},
+        ],
+    }), tz)
+    cov = wv.build_work_view(feed, [], now)["coverage"]
+    assert [c["project"] for c in cov] == ["Sample Library", "Example Hall", "Far Away Pavilion"]
+    lib, hall, far = cov
+    assert lib["count"] == 2 and lib["from"] == ["Acme Air", "Demo Controls"]
+    assert lib["addendum"] == 3 and lib["rfi"] == "RFIs closed" and not lib["needs"]
+    assert hall["count"] == 0 and hall["needs"] and hall["rfi"] == "RFIs due Tomorrow"
+    assert far["count"] == 0 and not far["needs"] and far["rfi"] == ""
