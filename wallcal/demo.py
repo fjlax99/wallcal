@@ -31,11 +31,11 @@ def work_feed_dict(now):
         "generated_at": ago(minutes=7),
         "bids": [
             {"project": "Sample Library Renovation", "gc": "Acme Builders", "due": soon(hours=26, minutes=40),
-             "location": "Springfield", "addenda_count": 3, "status": "Pricing"},
+             "location": "Springfield", "addenda_count": 3, "status": "Pricing", "rfi_due": ago(days=2)},
             {"project": "Example Fire Station No. 4", "gc": "Demo Construction Co.", "due": soon(days=4, hours=3),
-             "location": "Riverton", "addenda_count": 1, "status": "Takeoff"},
+             "location": "Riverton", "addenda_count": 1, "status": "Takeoff", "rfi_due": soon(days=1)},
             {"project": "Placeholder Middle School Addition", "gc": "Sample General Contractors",
-             "due": soon(days=9, hours=5), "location": "Lakeside", "addenda_count": 0, "status": "Invited"},
+             "due": soon(days=9, hours=5), "location": "Lakeside", "addenda_count": 0, "status": "Invited", "rfi_due": soon(days=4)},
             {"project": "Fictional Medical Office Fit-out", "gc": "Acme Builders", "due": soon(hours=5, minutes=12),
              "location": "Centerville", "addenda_count": 2, "status": "Final numbers"},
             {"project": "Test Park Pavilion", "gc": "Example Builders Inc.", "due": soon(days=13),
@@ -79,6 +79,12 @@ def work_feed_dict(now):
         "quotes": [
             {"project": "Example Fire Station No. 4", "from": "Northwind Electric", "received": ago(hours=3),
              "trade": "Electrical"},
+            {"project": "Example Fire Station No. 4", "from": "Sample Sheet Metal", "received": ago(days=1),
+             "trade": "Ductwork"},
+            {"project": "Fictional Medical Office Fit-out", "from": "Acme Air Balance", "received": ago(days=2)},
+            {"project": "Fictional Medical Office Fit-out", "from": "Demo Controls Co.", "received": ago(days=1)},
+            {"project": "Fictional Medical Office Fit-out", "from": "Placeholder Equipment", "received": ago(hours=6)},
+            {"project": "Test Park Pavilion", "from": "Example Insulation", "received": ago(days=3)},
         ],
     }
 

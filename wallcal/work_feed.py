@@ -191,7 +191,8 @@ def _bid(i, tz):
     due, _ = _when(i, "due", tz, True)
     return {"project": _text(i, "project", True), "gc": _text(i, "gc"), "due": due,
             "location": _text(i, "location"), "addenda_count": _int(i, "addenda_count"),
-            "status": _text(i, "status", limit=40), "notes": _text(i, "notes", limit=300)}
+            "status": _text(i, "status", limit=40), "notes": _text(i, "notes", limit=300),
+            "rfi_due": _when(i, "rfi_due", tz)[0]}
 
 
 def _task(i, tz):

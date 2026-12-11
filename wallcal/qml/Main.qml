@@ -51,7 +51,7 @@ Window {
         readonly property real clockW: 540 * root.s
         readonly property real weatherW: 420 * root.s
         readonly property real bidsW: 700 * root.s       // left column
-        readonly property real middleW: 480 * root.s     // To Do; Replies & addenda gets the rest
+        readonly property real middleW: 480 * root.s     // To Do; Bid coverage gets the rest
         // portrait (1080x1920)
         readonly property real pTodayH: 150 * root.s
         readonly property real pBidsH: 820 * root.s
@@ -126,8 +126,8 @@ Window {
         }
 
         // ---- cards ----
-        // landscape: Bids (left) | To Do | Replies & addenda
-        // portrait:  Bids on top, then To Do / Replies side by side
+        // landscape: Bids (left) | To Do | Bid coverage
+        // portrait:  Bids on top, then To Do / Bid coverage side by side
         readonly property real bodyY: today.y + today.height + root.gap
         readonly property real bodyBottom: height - root.m
 
@@ -151,10 +151,10 @@ Window {
             width: root.landscape ? page.middleW : page.pLeftW
             height: page.bodyBottom - y
         }
-        InboxCard {
-            id: inbox
+        CoverageCard {
+            id: coverage
             s: root.cs
-            inbox: root.wk.inbox || ({})
+            items: root.wk.coverage || []
             x: tasks.x + tasks.width + root.gap
             y: tasks.y
             width: root.m + page.innerW - x

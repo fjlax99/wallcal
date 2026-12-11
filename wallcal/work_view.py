@@ -1,4 +1,5 @@
 """Turns the parsed work feed (+ configured iCal calendars) into what the Work screen shows."""
+import re
 from datetime import datetime, timedelta
 
 from .calendar_source import _day_entry, _sorted_entries, fmt_time
@@ -175,6 +176,43 @@ def build_inbox(feed, now):
     return {"replies": replies, "addenda": addenda, "quotes": quotes}
 
 
+def _num(v):
+    m = re.search(r"\d+", v or "")
+    return int(m.group()) if m else None
+
+
+def build_coverage(feed, now):
+    """One row per open bid (soonest first): who has quoted it, the latest addendum and the
+    RFI deadline. Quotes and addenda that don't name a bid on the board are ignored."""
+    quotes, addenda = feed.get("quotes", []), feed.get("addenda", [])
+    out = []
+    for b in sorted(feed.get("bids", []), key=lambda b: b["due"]):
+        if b["due"] < now:
+            continue
+        key = b["project"].casefold()
+        senders = []
+        for q in sorted((q for q in quotes if q["project"].casefold() == key), key=lambda q: q["received"]):
+            name = q["from"] or "Quote"
+            if name not in senders:
+                senders.append(name)
+        nums = [n for n in (_num(a["number"]) for a in addenda if a["project"].casefold() == key) if n]
+        add = max(nums + ([b["addenda_count"]] if b["addenda_count"] else []), default=0)
+        rfi = ""
+        if b.get("rfi_due"):
+            r = b["rfi_due"]
+            rfi = "RFIs closed" if r < now else f"RFIs due {_day_label(r, now)}"
+        left = b["due"] - now
+        out.append({
+            "project": b["project"], "urgency": urgency(b["due"], now),
+            "due": _day_label(b["due"], now),
+            "count": len(senders), "from": senders,
+            # no pricing yet and due within a week: worth chasing
+            "needs": not senders and left < AMBER_UNDER,
+            "addendum": add, "rfi": rfi,
+        })
+    return out
+
+
 def build_work_view(feed, cal_events, now):
     feed = feed or {}
     return {
@@ -182,4 +220,5 @@ def build_work_view(feed, cal_events, now):
         "tasks": group_tasks(feed.get("tasks", []), now),
         "today": build_today(feed.get("meetings", []), cal_events, now),
         "inbox": build_inbox(feed, now),
+        "coverage": build_coverage(feed, now),
     }
