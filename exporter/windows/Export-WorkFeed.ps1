@@ -414,6 +414,31 @@ function Scan-Inbox($ns, $cfg, $projects) {
     return @{ replies = $replies; addenda = $addenda; quotes = $quotes }
 }
 
+function Test-DocAttachment($mail) {
+    # True if the email carries a real document (PDF, Excel, Word), not just a signature logo.
+    $atts = Get-Com $mail 'Attachments'
+    if ($null -eq $atts) { return $false }
+    $found = $false
+    try {
+        for ($i = 1; $i -le $atts.Count -and -not $found; $i++) {
+            $a = $atts.Item($i)
+            try { if ("$(Get-Com $a 'FileName')" -match '\.(pdf|xlsx?|xlsm|docx?)$') { $found = $true } }
+            finally { Release-Com $a }
+        }
+    } finally { Release-Com $atts }
+    return $found
+}
+
+function Get-ForwardedSender([string]$body) {
+    # Name on the first "From:" line of a forwarded email, e.g. "From: Richard Braendle <rb@x.com>".
+    if (-not $body) { return '' }
+    if ($body -match '(?m)^\s*From:\s*"?([^"<\[\r\n]+?)"?\s*(<|\[|\r|\n|$)') {
+        $name = $Matches[1].Trim()
+        if ($name) { return $name }
+    }
+    return ''
+}
+
 function Scan-BidMail($ns, $cfg, $matchers) {
     # Quotes and addenda for bids on the board, over the last few weeks of the Inbox.
     # An email counts only if it names one of the bids (project name or a Match phrase).
@@ -426,6 +451,8 @@ function Scan-BidMail($ns, $cfg, $matchers) {
     $quotePat = Get-Setting $cfg 'quote_pattern' '\b(quote|quotation|proposal|pricing)\b|quote\s*#'
     $notQuotePat = Get-Setting $cfg 'not_quote_pattern' 'invitation|\binvite|bid notice|\bITB\b|reminder|left to submit|status update|\bRFIs?\b|addend'
     $ignorePat = Get-Setting $cfg 'ignore_senders_pattern' 'no-?reply|notification'
+    # Subject of the invitations to bid that you send out (replies to these are quotes).
+    $ownInvitePat = "$(Get-Setting $cfg 'own_invite_pattern' '^invitation to bid from\b')"
     $me = "$(Get-Com $ns.CurrentUser 'Name')".Trim()
 
     $inbox = $ns.GetDefaultFolder(6)
@@ -462,9 +489,15 @@ function Scan-BidMail($ns, $cfg, $matchers) {
 
             # Quotes: from a person (not a bidding portal), not an invite/reminder, naming a bid.
             if (($sender + ' ' + $senderAddr) -match $ignorePat) { continue }
-            if ($subject -match $notQuotePat) { continue }
+            # A supplier answering our own invitation to bid ("RE: Invitation to Bid from <your company> ...")
+            # with a document attached is a quote, even though the subject says "invitation".
+            $replyToOurs = $ownInvitePat -and ($subjectRaw -match '^\s*(re|aw)\s*:') -and ($subject -match $ownInvitePat)
+            if ($replyToOurs) {
+                if (-not (Test-DocAttachment $m)) { continue }
+            } elseif ($subject -match $notQuotePat) { continue }
             $project = Match-Project $subject $matchers
-            $isQuote = $subject -match $quotePat
+            $isQuote = $replyToOurs -or ($subject -match $quotePat)
+            $body = $null
             if (-not ($project -and $isQuote)) {
                 # Only open the body when it could be a quote: an attachment or a quote word in the subject.
                 if (-not ($isQuote -or (Get-Com $m 'Attachments').Count -gt 0)) { continue }
@@ -474,10 +507,20 @@ function Scan-BidMail($ns, $cfg, $matchers) {
                 if (-not $isQuote) { $isQuote = $body -match $quotePat }
             }
             if (-not ($project -and $isQuote)) { continue }
-            $key = ($project + '|' + $sender).ToLowerInvariant()
+            # A quote a coworker forwarded: credit the supplier named in the forwarded header.
+            $from = $sender
+            if ($subjectRaw -match '^\s*(fw|fwd|wg)\s*:' -and "$(Get-Com $m 'SenderEmailType')" -eq 'EX') {
+                if ($null -eq $body) {
+                    $body = "$(Get-Com $m 'Body')"
+                    if ($body.Length -gt 1500) { $body = $body.Substring(0, 1500) }
+                }
+                $orig = Get-ForwardedSender $body
+                if ($orig) { $from = $orig }
+            }
+            $key = ($project + '|' + $from).ToLowerInvariant()
             if ($seenQ.ContainsKey($key) -or $quotes.Count -ge 300) { continue }
             $seenQ[$key] = $true
-            [void]$quotes.Add([ordered]@{ project = $project; from = $sender; received = (To-Iso $received) })
+            [void]$quotes.Add([ordered]@{ project = $project; from = $from; received = (To-Iso $received) })
         } finally { Release-Com $m }
     }
     return @{ quotes = $quotes; addenda = $addenda }

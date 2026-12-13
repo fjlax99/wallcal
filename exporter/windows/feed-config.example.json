@@ -32,6 +32,7 @@
   "addenda_pattern": "\\baddend(um|a)\\b",
   "quote_pattern": "\\b(quote|quotation|proposal|pricing)\\b|quote\\s*#",
   "bid_mail_days_back": 45,
+  "own_invite_pattern": "^invitation to bid from\\b",
   "ignore_senders_pattern": "no-?reply|do-?not-?reply|notification|mailer-daemon|postmaster",
   "max_emails_scanned": 400,
   "max_items": 25

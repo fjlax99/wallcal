@@ -19,7 +19,7 @@ Azure, asks for no Microsoft password, and sends nothing anywhere except your pr
 | **Today** | Today's Outlook calendar. Cancelled meetings are skipped; private ones show as "Private appointment". |
 | **Replies needed** | Inbox emails from the last 7 days that you were sent directly, haven't replied to or forwarded, and that ask a question (a `?` in the subject or the new part of the message). To force one onto the board, give it the Outlook category **Reply**. To use only the category, set `reply_auto` to `false`. |
 | **Addenda** (Bid coverage card) | Inbox emails from the last 45 days (`bid_mail_days_back`) with "addendum" or "addenda" in the subject that name a bid on the list (its project name or a Match phrase). The latest addendum number shows per bid. |
-| **Quotes** (Bid coverage card) | Inbox emails from the last 45 days from a person (not a bidding portal) that name a bid on the list and say quote, proposal or pricing in the subject or the start of the email. Invites, reminders and RFI notices are skipped. Each sender counts once per bid. |
+| **Quotes** (Bid coverage card) | Inbox emails from the last 45 days from a person (not a bidding portal) that name a bid on the list and say quote, proposal or pricing in the subject or the start of the email. Invites, reminders and RFI notices are skipped, except a supplier's reply to your own invitation to bid (subject `RE: Invitation to Bid from ...`, set by `own_invite_pattern`) that has a PDF, Excel or Word file attached. A quote a coworker forwards to you is credited to the supplier on the forwarded `From:` line. Each sender counts once per bid. |
 
 ## Setup (about 10 minutes)
 
