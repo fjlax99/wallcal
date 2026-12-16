@@ -79,6 +79,12 @@ function Get-Com($obj, [string]$name) {
     try { return $obj.$name } catch { return $null }
 }
 
+# Like Get-Com, for a property that is a collection (Attachments, ...). A function's output is
+# unrolled, so Get-Com would hand back the items (or nothing) instead of the collection itself.
+function Get-ComCollection($obj, [string]$name) {
+    try { return ,($obj.$name) } catch { return $null }
+}
+
 function Clean-Subject([string]$s) {
     if (-not $s) { return '' }
     $s = $s -replace '^\s*((re|fw|fwd|aw|wg)\s*:\s*)+', ''
@@ -416,7 +422,7 @@ function Scan-Inbox($ns, $cfg, $projects) {
 
 function Test-DocAttachment($mail) {
     # True if the email carries a real document (PDF, Excel, Word), not just a signature logo.
-    $atts = Get-Com $mail 'Attachments'
+    $atts = Get-ComCollection $mail 'Attachments'
     if ($null -eq $atts) { return $false }
     $found = $false
     try {
@@ -501,7 +507,7 @@ function Scan-BidMail($ns, $cfg, $matchers) {
             $body = $null
             if (-not ($project -and $isQuote)) {
                 # Only open the body when it could be a quote: an attachment or a quote word in the subject.
-                $atts = Get-Com $m 'Attachments'
+                $atts = Get-ComCollection $m 'Attachments'
                 $attCount = 0
                 if ($null -ne $atts) { $attCount = [int](Get-Com $atts 'Count'); Release-Com $atts }
                 if (-not ($isQuote -or $attCount -gt 0)) { continue }
