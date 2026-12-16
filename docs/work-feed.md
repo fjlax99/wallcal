@@ -98,6 +98,7 @@ All examples below are fictional.
 | `meetings` | **Today** card, merged with today's events from any iCal calendars set up on the phone page. A meeting in both shows once. |
 | `addenda`, `quotes` | **Bid coverage** card: for each open bid, who has quoted it (quotes whose `project` equals the bid's), the latest addendum number and the RFI deadline. |
 | `replies_needed` | Not shown on the board (kept for compatibility). |
+| `warnings` | Optional list of problems from the exporter's last run (e.g. emails Outlook couldn't read). Not shown on the board; useful for troubleshooting without opening the log on the work computer. |
 | `generated_at` | If older than **3 hours** on a weekday between 8 AM and 6 PM (or older than **36 hours** otherwise), the screen shows a small "Feed not updated since …" note. |
 
 The Pi checks the repo every **5 minutes** (paused during night mode) and keeps the last

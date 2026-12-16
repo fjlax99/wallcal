@@ -459,9 +459,10 @@ function Scan-BidMail($ns, $cfg, $matchers) {
     $since = (Get-Date).Date.AddDays(-$days)
     $items = $inbox.Items.Restrict("[ReceivedTime] >= '" + (To-OutlookDate $since) + "'")
     $items.Sort('[ReceivedTime]', $true)
-    $seenQ = @{}; $seenA = @{}; $n = 0
+    $seenQ = @{}; $seenA = @{}; $n = 0; $skipped = 0; $lastError = ''
     foreach ($m in $items) {
         if (++$n -gt $maxScan) { break }
+        # One unreadable email (encrypted, blocked, still downloading) must not stop the whole scan.
         try {
             if ((Get-Com $m 'Class') -ne 43) { continue }
             $subjectRaw = "$(Get-Com $m 'Subject')"
@@ -500,7 +501,10 @@ function Scan-BidMail($ns, $cfg, $matchers) {
             $body = $null
             if (-not ($project -and $isQuote)) {
                 # Only open the body when it could be a quote: an attachment or a quote word in the subject.
-                if (-not ($isQuote -or (Get-Com $m 'Attachments').Count -gt 0)) { continue }
+                $atts = Get-Com $m 'Attachments'
+                $attCount = 0
+                if ($null -ne $atts) { $attCount = [int](Get-Com $atts 'Count'); Release-Com $atts }
+                if (-not ($isQuote -or $attCount -gt 0)) { continue }
                 $body = "$(Get-Com $m 'Body')"
                 if ($body.Length -gt 1500) { $body = $body.Substring(0, 1500) }
                 if (-not $project) { $project = Match-Project $body $matchers }
@@ -521,9 +525,11 @@ function Scan-BidMail($ns, $cfg, $matchers) {
             if ($seenQ.ContainsKey($key) -or $quotes.Count -ge 300) { continue }
             $seenQ[$key] = $true
             [void]$quotes.Add([ordered]@{ project = $project; from = $from; received = (To-Iso $received) })
+        } catch {
+            $skipped++; $lastError = $_.Exception.Message
         } finally { Release-Com $m }
     }
-    return @{ quotes = $quotes; addenda = $addenda }
+    return @{ quotes = $quotes; addenda = $addenda; skipped = $skipped; last_error = $lastError }
 }
 
 # ----------------------------------------------------------------------------- git
@@ -578,6 +584,9 @@ try {
         $bidMail = Scan-BidMail $ns $cfg $matchers
         $inbox.quotes = $bidMail.quotes
         $inbox.addenda = $bidMail.addenda
+        if ($bidMail.skipped -gt 0) {
+            [void]$warnings.Add("bid mail: skipped $($bidMail.skipped) email(s) Outlook couldn't read ($($bidMail.last_error))")
+        }
     } catch { [void]$warnings.Add("bid mail: $($_.Exception.Message)") }
     foreach ($b in $bids) { if ($b.Contains('_keys')) { $b.Remove('_keys') } }
 
@@ -597,6 +606,8 @@ try {
         replies_needed = @($inbox.replies)
         addenda        = @($inbox.addenda)
         quotes         = @($inbox.quotes)
+        # Problems from this run, so they can be seen without opening the log on this computer.
+        warnings       = @($warnings | ForEach-Object { "$_" })
     }
     $json = ConvertTo-Json -InputObject $feed -Depth 6
     $target = Join-Path $repo $feedFile
